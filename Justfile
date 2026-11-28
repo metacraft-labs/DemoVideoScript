@@ -38,7 +38,11 @@ build-web:
 
 # Unit suites, the command-line suite against the built binary, and the
 # schema/parser agreement check against independent reference implementations.
-test: build test-unit test-cli test-schema-agreement test-neutrality-self test-neutrality test-runner test-recordings test-protocol test-conformance test-actions
+test: build test-mutation-engine test-unit test-cli test-schema-agreement test-neutrality-self test-neutrality test-runner test-recordings test-protocol test-conformance test-actions
+
+# The mutation engine's fail-safes: a red clean run, a hanging arm and its limit.
+test-mutation-engine:
+    python3 tests/mutation/test_mutation_engine.py
 
 test-unit:
     @mkdir -p {{build_dir}}/test-bin
