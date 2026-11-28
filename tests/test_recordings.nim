@@ -5,7 +5,8 @@
 ## backend over JSON lines) on real files; the retention check builds a run
 ## history of real directories with real timestamps.
 
-import std/[json, os, osproc, strutils, unittest, streams, strtabs, times, sequtils, algorithm]
+import std/[json, os, osproc, strutils, unittest, streams, strtabs, times, sequtils, algorithm, monotimes]
+from std/posix import kill, SIGKILL, Pid
 
 let root = currentSourcePath().parentDir.parentDir
 let bin = getEnv("DVS_BIN_DIR", root / "build/bin")
@@ -23,6 +24,29 @@ proc run(args: openArray[string]; env: openArray[(string, string)] = []): tuple[
   let code = p.waitForExit()
   p.close()
   (output, code)
+
+proc runWithin(args: openArray[string]; deadlineMs: int): tuple[output: string, code: int] =
+  ## `run`, ended (with its process group) when it outlives `deadlineMs`: a
+  ## settle that never ends is a failure here, never a hang. Exit -9 then.
+  let outFile = getTempDir() / ("dvs-rec-within-" & $getCurrentProcessId() & ".out")
+  var cmd = "exec setsid " & quoteShell(dvsRef)
+  for a in args: cmd.add " " & quoteShell(a)
+  cmd.add " > " & quoteShell(outFile) & " 2>&1 < /dev/null"
+  let p = startProcess("/bin/sh", args = ["-c", cmd], options = {})
+  let deadline = getMonoTime() + initDuration(milliseconds = deadlineMs)
+  var code = -1
+  while true:
+    code = p.peekExitCode
+    if code != -1: break
+    if getMonoTime() > deadline:
+      discard posix.kill(-Pid(p.processID), SIGKILL)
+      discard p.waitForExit()
+      code = -9
+      break
+    sleep(100)
+  p.close()
+  result = ((try: readFile(outFile) except IOError: ""), code)
+  removeFile(outFile)
 
 proc scratch(name: string): string =
   result = getTempDir() / ("dvs-rec-" & name & "-" & $getCurrentProcessId())
@@ -195,16 +219,16 @@ suite "the settle timeout":
     # it; reported progress keeps the runner waiting until it settles
     let build = scratch("settle3")
     defer: removeDir(build)
-    let (o, code) = run(["run", scenario, "--pack", pack, "--backend", "cmd:" & broken & " slow-settle",
-                         "--build", build])
+    let (o, code) = runWithin(["run", scenario, "--pack", pack, "--backend", "cmd:" & broken & " slow-settle",
+                         "--build", build], 60_000)
     checkpoint o
     check code == 0
 
   test "a settle cap of the old fixed bound fails the same application":
     let build = scratch("settle4")
     defer: removeDir(build)
-    let (o, code) = run(["run", scenario, "--pack", pack, "--backend", "cmd:" & broken & " slow-settle",
-                         "--build", build, "--settle-cap", "5000"])
+    let (o, code) = runWithin(["run", scenario, "--pack", pack, "--backend", "cmd:" & broken & " slow-settle",
+                         "--build", build, "--settle-cap", "5000"], 60_000)
     checkpoint o
     check code == 1
     check "did not settle within 5000 ms after the input: it was still changing" in o
@@ -214,8 +238,8 @@ suite "the settle timeout":
     # carries the backend's own reading rather than "still changing"
     let build = scratch("settle6")
     defer: removeDir(build)
-    let (o, code) = run(["run", scenario, "--pack", pack, "--backend", "cmd:" & broken & " quiet-unsettled",
-                         "--build", build, "--settle-timeout", "1000", "--settle-cap", "3000"])
+    let (o, code) = runWithin(["run", scenario, "--pack", pack, "--backend", "cmd:" & broken & " quiet-unsettled",
+                         "--build", build, "--settle-timeout", "1000", "--settle-cap", "3000"], 60_000)
     checkpoint o
     check code == 1
     check "did not settle within 3000 ms after the input (the settle cap): it was unchanged for " &
@@ -229,7 +253,7 @@ suite "the settle timeout":
     let lane = build / "cap.lane.yaml"
     writeFile(lane, "lane: 1\nname: cap\npack: " & pack & "\nbackend: \"cmd:" & broken &
               " slow-settle\"\nsettle-timeout: 2000\nsettle-cap: 4000\napplicable:\n  - " & scenario & "\n")
-    let (o, code) = run(["lane", lane, "--build", build])
+    let (o, code) = runWithin(["lane", lane, "--build", build], 60_000)
     checkpoint o
     check code == 1
     check "did not settle within 4000 ms after the input: it was still changing" in o
