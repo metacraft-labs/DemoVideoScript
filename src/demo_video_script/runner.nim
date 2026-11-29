@@ -289,13 +289,46 @@ proc readProps(r: var Run; instance: string; props: seq[string]): JsonNode =
   for p in props:
     if not result.hasKey(p): fail("the backend did not read '" & p & "'")
 
-proc childSource(r: var Run; instance: string; need: Table[string, seq[string]]): ChildSource =
-  ## The instance's children, located and read one at a time as the predicate
-  ## asks for them (eval.nim's ChildSource): a predicate that a child decides
-  ## locates and reads that child, not all of them.
+const MaxChildren = 10_000
+  ## How many children of one role a predicate may range over.
+
+type BatchedChildren = TableRef[string, seq[JsonNode]]
+  ## The roles whose children came in one `children` call: all of them, for
+  ## the observation to record (it records what came back).
+
+proc batchedRole(r: var Run; instance, role: string; props: seq[string]): seq[JsonNode] =
+  ## A role's children from the backend's one `children` call.
+  let cr = r.b.children(instance, role, props, MaxChildren + 1)
+  if cr.truncated or cr.children.len > MaxChildren:
+    fail("more than " & $MaxChildren & " children of role " & role)
+  for k in cr.children:
+    for p in props:
+      if not k.values.hasKey(p): fail("the backend did not read '" & p & "' of a " & role)
+    result.add (if props.len == 0: newJObject() else: k.values)
+  if r.opts.probeReads:
+    var again: seq[JsonNode]
+    for k in r.b.children(instance, role, props, MaxChildren + 1).children:
+      again.add (if props.len == 0: newJObject() else: k.values)
+    if result != again:
+      fail("reading the " & role & " children changed what was read: a read has a side effect")
+
+proc childSource(r: var Run; instance: string; need: Table[string, seq[string]];
+                 batched: BatchedChildren = nil): ChildSource =
+  ## The instance's children, as the predicate asks for them (eval.nim's
+  ## ChildSource). A backend that declares `observe.children` answers a role's
+  ## children in one call, the first time the predicate asks for one of them;
+  ## the predicate then decides over that list. On any other backend each
+  ## child is located and read one at a time, and a predicate that a child
+  ## decides locates and reads that child, not all of them.
   let rp = addr r
+  if r.b.children != nil and "observe.children" in r.capSet:
+    let got = (if batched == nil: newTable[string, seq[JsonNode]]() else: batched)
+    return ChildSource(fetch: proc (role: string; k: int): Option[JsonNode] =
+      if not got.hasKey(role):
+        got[role] = rp[].batchedRole(instance, role, need.getOrDefault(role))
+      if k < got[role].len: some(got[role][k]) else: none(JsonNode))
   ChildSource(fetch: proc (role: string; k: int): Option[JsonNode] =
-    if k >= 10_000: fail("more than 10000 children of role " & role)
+    if k >= MaxChildren: fail("more than " & $MaxChildren & " children of role " & role)
     let seg = %*{"role": role, "keys": {}, "ordinal": k + 1}
     let lr = rp[].b.locate(%*{"text": "child", "parent": instance, "segments": [seg]})
     if lr.outcome != loOne: return none(JsonNode)
@@ -357,11 +390,14 @@ proc checkObservationOnce(r: var Run; o: Observation; observed: var JsonNode): s
     for k, prm in decl.sig.params: params[prm] = inv.args[k].text
     propertiesUsed(decl.pred, selfNeed, childNeed, params)
     let selfVals = (if selfNeed.len > 0: r.readProps(lr.instance, selfNeed) else: newJObject())
-    let kids = r.childSource(lr.instance, childNeed)
+    let batched = newTable[string, seq[JsonNode]]()
+    let kids = r.childSource(lr.instance, childNeed, batched)
     let holds = evalAssertion(decl, inv.args, selfVals, kids)
-    # the children the assertion read to decide, not every child
+    # the children the assertion read to decide, not every child; or, when
+    # they came in one call, every child that came back
     var kidsJson = newJObject()
     for role2, vals in kids.fetched: kidsJson[role2] = %vals
+    for role2, vals in batched: kidsJson[role2] = %vals
     observed["assert:" & $inv] = %*{"self": selfVals, "children": kidsJson}
     if not holds:
       return "'" & $o.target.at & "' does not satisfy " & $inv & " (" & decl.text & ")"

@@ -45,6 +45,9 @@ CAPABILITIES = [
     "client.multi", "client.reload", "client.duplicate",
     "client.isolation.separate", "client.isolation.shared", "act",
 ]
+# capabilities a backend declares that no scenario requires: they change how the
+# runner reaches the backend, not what a scenario can do
+BACKEND_ONLY_CAPABILITIES = ["observe.children"]
 AFFORDANCES = ["click", "double-click", "context-click", "drag-source", "drop-target",
                "wheel", "text-entry", "focusable"]
 PACE_PRESETS = ["texting", "quick", "thoughtful", "careful"]
@@ -353,6 +356,12 @@ def protocol_schema():
         req("read", {"instance": {"type": "string"},
                      "properties": {"type": "array", "items": {"type": "string"}}},
             ["instance", "properties"]),
+        req("children", {"instance": {"type": "string"},
+                         "role": {"type": "string"},
+                         "properties": {"type": "array", "items": {"type": "string"}},
+                         "limit": {"type": "integer", "minimum": 1,
+                                   "$comment": "at most this many; absent: all"}},
+            ["instance", "role", "properties"]),
         req("send", {"action": {"type": "object",
                                 "$comment": "a normalised input step (scenario.schema.json) with 'targets' "
                                             "(instance ids for target/from/to/via) and, in realistic runs, "
@@ -409,7 +418,7 @@ def protocol_schema():
                                                "message": {"type": "string"}}}}},
         "hello": ok({"backend": {"type": "string"}, "version": {"type": "string"},
                      "platform": {"enum": ["linux", "macos", "windows"]},
-                     "capabilities": {"type": "array", "items": {"enum": CAPABILITIES}},
+                     "capabilities": {"type": "array", "items": {"enum": CAPABILITIES + BACKEND_ONLY_CAPABILITIES}},
                      "bindings": {"type": ["object", "null"]},
                      "units": {"enum": ["cell", "px"]}},
                     ["backend", "capabilities", "units"]),
@@ -423,6 +432,12 @@ def protocol_schema():
         # progress: not met, but still progressing at the deadline (the
         # window was still changing): a longer wait may meet it; reason: what
         # the backend last observed, for the message of a settle at its cap
+        "children": ok({"children": {"type": "array", "items": {
+                            "type": "object", "required": ["instance", "values"],
+                            "additionalProperties": False,
+                            "properties": {"instance": {"type": "string"},
+                                           "values": {"type": "object"}}}},
+                        "truncated": {"type": "boolean"}}, ["children", "truncated"]),
         "await": ok({"met": {"type": "boolean"}, "progress": {"type": "boolean"},
                      "reason": {"type": "string"}}, ["met"]),
         "resolve-chord": ok({"chord": {"type": ["string", "null"]}}, ["chord"]),

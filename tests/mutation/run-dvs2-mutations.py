@@ -17,6 +17,7 @@ E = "src/demo_video_script/eval.nim"
 J = "src/demo_video_script/jsonlines.nim"
 A = "conformance/refapp/refapp_backend.nim"
 N = "conformance/app/notes_core.nim"
+SU = "src/demo_video_script/surface.nim"
 
 CHECK = '''  if missing.len > 0:
     r.res.unsupported = missing
@@ -73,6 +74,10 @@ ARMS = [
     Arm("A1", A, "    if st.stageClosed:", "    if false:", "the backend accepts stage calls after end-stage"),
     Arm("N1", N, "      let t = (if e.time > 0: e.time else: app.now)", "      let t = app.now",
         "a double-click timed on the handling clock, not the window system's"),
+    Arm("K1", R, '  if r.b.children != nil and "observe.children" in r.capSet:', "  if false:",
+        "a backend's children call ignored: a predicate locates and reads each child"),
+    Arm("K2", SU, "    if c.role != role: continue\n", "",
+        "a children read that takes children of every role"),
 ]
 
 if __name__ == "__main__":

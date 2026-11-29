@@ -66,6 +66,19 @@ type
     bindings*: JsonNode         ## role -> { affordances, properties }; null when undeclared
     units*: string              ## "cell" or "px": the unit of geometry and paths
 
+  ChildRead* = object
+    ## One child of a `children` answer: its instance id and the properties
+    ## asked for, as `read` would give them.
+    instance*: string
+    values*: JsonNode
+
+  ChildrenRead* = object
+    ## What `children` answers.
+    children*: seq[ChildRead]
+      ## in the order `locate` with ordinal 1, 2, … gives them
+    truncated*: bool
+      ## there were more than the limit
+
   AwaitOutcome* = object
     ## What `awaitProgress` answers.
     met*: bool
@@ -89,6 +102,12 @@ type
       ## ({role, keys, ordinal} | {focused: true} | {ancestor: role}).
     read*: proc (instance: string; properties: seq[string]): JsonNode {.closure.}
       ## { property: value }. "geometry" is { x, y, w, h, visible }.
+    children*: proc (instance, role: string; properties: seq[string]; limit: int): ChildrenRead {.closure.}
+      ## The children of `instance` with role `role`, each with `properties`
+      ## read, from one reading of the surface: what locating ordinal 1, 2, …
+      ## and reading each would give, in one call. At most `limit` (0: all),
+      ## `truncated` when there were more. Used only when the backend
+      ## declares `observe.children`; nil for one that does not.
     send*: proc (action: JsonNode) {.closure.}
       ## A normalised input step with its targets resolved to instance ids
       ## ("target", "from", "to", "via") and, in realistic runs, "timing".

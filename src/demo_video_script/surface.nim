@@ -178,6 +178,19 @@ proc readNode*(n: SurfaceNode; props: seq[string]): JsonNode =
     elif p == "present": result[p] = %true
     elif n.props.hasKey(p): result[p] = n.props[p]
 
+proc childrenRead*(idx: var SurfaceIndex; t: Tree; parent, role: string; props: seq[string];
+                   limit: int): ChildrenRead =
+  ## The `children` call over a tree: the children of instance `parent` with
+  ## role `role`, in the order locating ordinal 1, 2, … gives them, each
+  ## registered as an instance and read (`readNode`), at most `limit` (0: all).
+  let p = idx.lookup(t, parent)
+  for c in t.kids(p):
+    if c.role != role: continue
+    if limit > 0 and result.children.len == limit:
+      result.truncated = true
+      break
+    result.children.add ChildRead(instance: idx.register(t, c), values: readNode(c, props))
+
 proc hit*(t: Tree; x, y: float): Option[string] =
   proc inside(n: SurfaceNode): bool = x >= n.x and x < n.x + n.w and y >= n.y and y < n.y + n.h
   if not inside(t.root): return none(string)

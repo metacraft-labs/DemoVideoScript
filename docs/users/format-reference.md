@@ -268,7 +268,9 @@ count(note) <= n
 Operators: `==`, `!=`, `<`, `<=`, `>`, `>=`, `in`, `contains`, `matches`, `and`, `or`,
 `not`. A bare name is a bound variable, a parameter, or a property of the role, in that
 order. `x[p]` reads the property named by parameter `p`. Predicates are evaluated by the
-runner, once, for every backend.
+runner, once, for every backend. A backend that declares `observe.children` hands the
+runner a role's children with the properties a predicate reads in one `children` call, from
+one reading of its surface; on any other, the runner locates and reads each child.
 
 ## Lint rules
 

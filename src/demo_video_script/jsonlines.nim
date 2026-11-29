@@ -162,6 +162,15 @@ proc spawnJsonLinesBackend*(command: string; args: seq[string] = @[]; workDir = 
     locateFromJson(c.call("locate", %*{"locator": locator}))
   result.read = proc (instance: string; properties: seq[string]): JsonNode =
     c.call("read", %*{"instance": instance, "properties": properties}){"values"}
+  # used only when the backend's hello declares observe.children
+  result.children = proc (instance, role: string; properties: seq[string]; limit: int): ChildrenRead =
+    var req = %*{"instance": instance, "role": role, "properties": properties}
+    if limit > 0: req["limit"] = %limit
+    let j = c.call("children", req)
+    for k in j{"children"}.getElems:
+      result.children.add ChildRead(instance: k{"instance"}.getStr,
+                                    values: (if k{"values"} == nil: newJObject() else: k["values"]))
+    result.truncated = j{"truncated"}.getBool
   result.send = proc (action: JsonNode) =
     discard c.call("send", %*{"action": action}, callLimitMs(StepCallFloorMs, defaultCallTimeoutMs()))
   result.await = proc (condition, instance: string; timeoutMs: int): bool =
@@ -232,6 +241,18 @@ proc dispatch*(b: Backend; req: JsonNode): JsonNode =
       var props: seq[string]
       for p in req{"properties"}.getElems: props.add p.getStr
       res["values"] = b.read(req{"instance"}.getStr, props)
+    of "children":
+      if b.children == nil:
+        raise backendError(beUnsupported, "this backend reads no children in one call " &
+          "(it does not declare observe.children)")
+      var props: seq[string]
+      for p in req{"properties"}.getElems: props.add p.getStr
+      let cr = b.children(req{"instance"}.getStr, req{"role"}.getStr, props,
+                          req{"limit"}.getInt(0))
+      var kids = newJArray()
+      for k in cr.children: kids.add %*{"instance": k.instance, "values": k.values}
+      res["children"] = kids
+      res["truncated"] = %cr.truncated
     of "send":
       b.send(req{"action"})
     of "await":

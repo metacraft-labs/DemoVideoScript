@@ -207,7 +207,8 @@
               "client.duplicate",
               "client.isolation.separate",
               "client.isolation.shared",
-              "act"
+              "act",
+              "observe.children"
             ]
           }
         },
@@ -283,6 +284,46 @@
               "$ref": "#/$defs/geometry"
             }
           }
+        }
+      }
+    },
+    "response-children": {
+      "type": "object",
+      "required": [
+        "id",
+        "ok",
+        "children",
+        "truncated"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "ok": {
+          "const": true
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "instance",
+              "values"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "instance": {
+                "type": "string"
+              },
+              "values": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "truncated": {
+          "type": "boolean"
         }
       }
     },
@@ -550,6 +591,42 @@
           "required": [
             "id",
             "call",
+            "instance",
+            "role",
+            "properties"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "integer"
+            },
+            "call": {
+              "const": "children"
+            },
+            "instance": {
+              "type": "string"
+            },
+            "role": {
+              "type": "string"
+            },
+            "properties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "$comment": "at most this many; absent: all"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "id",
+            "call",
             "action"
           ],
           "additionalProperties": false,
@@ -783,6 +860,9 @@
         },
         {
           "$ref": "#/$defs/response-read"
+        },
+        {
+          "$ref": "#/$defs/response-children"
         },
         {
           "$ref": "#/$defs/response-await"

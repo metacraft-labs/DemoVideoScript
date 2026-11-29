@@ -50,7 +50,7 @@ const Capabilities = ["input.key", "input.chord", "input.text", "input.pointer.m
                       "record.still", "record.cast", "record.mask",
                       "client.multi", "client.reload", "client.duplicate",
                       "client.isolation.separate", "client.isolation.shared",
-                      "act"]
+                      "act", "observe.children"]
 
 proc nowMs(st: RefappState): int64 = (getMonoTime() - st.t0).inMilliseconds
 
@@ -560,6 +560,25 @@ proc newRefappBackend*(defect: PlantedDefect = dfNone; without: seq[string] = @[
       st.redrawPending = false
       raise backendError(beNotFound, "instance " & instance & " is gone (the window redrew)")
     st.readIn(instance, properties)
+  result.children = proc (instance, role: string; properties: seq[string];
+                          limit: int): ChildrenRead =
+    # one call: every child located by its ordinal and read, as the runner
+    # would one call at a time, so the answer is what those calls would give
+    if st.slowReadMs > 0: sleep(st.slowReadMs)   # one reading of the surface
+    if st.churning and st.redrawPending:
+      st.redrawPending = false
+      raise backendError(beNotFound, "instance " & instance & " is gone (the window redrew)")
+    var k = 1
+    while true:
+      let lr = st.locateIn(%*{"parent": instance,
+                              "segments": [{"role": role, "keys": {}, "ordinal": k}]})
+      if lr.outcome != loOne: break
+      if limit > 0 and result.children.len == limit:
+        result.truncated = true
+        break
+      result.children.add ChildRead(instance: lr.instance,
+        values: (if properties.len == 0: newJObject() else: st.readIn(lr.instance, properties)))
+      inc k
   result.send = proc (action: JsonNode) =
     if st.churning and st.sendRedrawPending and action{"targets"} != nil and
        action["targets"].len > 0:

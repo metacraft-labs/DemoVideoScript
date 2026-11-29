@@ -1,0 +1,11 @@
+scenario: 1
+name: runner/children-predicates
+pack: notes-app
+summary: Two assertions that range over the list's notes; the second fails (Recipes is not tagged home).
+stage:
+  - use: seed-notes
+    with: { fixture: ../../conformance/fixtures/three-notes.json }
+  - use: launch-app
+steps:
+  - expect: { at: note-list, assert: "at-most(3)" }
+  - expect: { at: note-list, assert: "shows-only(home)" }

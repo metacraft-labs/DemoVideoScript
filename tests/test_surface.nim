@@ -46,3 +46,34 @@ suite "the surface's instances":
     check r.outcome == loOne
     let later = screen(["y", "x", "x"])
     check idx.lookup(later, r.instance) == later.kids(later.root)[2]
+
+suite "a role's children in one read":
+  test "every child of the role, in order, read and registered, and nothing else":
+    var idx: SurfaceIndex
+    var t = screen(["a", "b", "c"])
+    t.add(t.root, node("header", 0, 9, 100, 1, %*{"text": "h"}))
+    let root = idx.locate(t, %*{"segments": [{"role": "window", "keys": {}}]})
+    let cr = idx.childrenRead(t, root.instance, "row", @["text"], 0)
+    check not cr.truncated
+    check cr.children.len == 3
+    for k, want in ["a", "b", "c"]:
+      check cr.children[k].values["text"].getStr == want
+      # each is an instance a later read finds again
+      check idx.lookup(t, cr.children[k].instance).props["text"].getStr == want
+    # the same children, in the same order, as locating ordinals one by one
+    for k in 1 .. 3:
+      let lr = idx.locate(t, %*{"parent": root.instance,
+                                "segments": [{"role": "row", "keys": {}, "ordinal": k}]})
+      check idx.lookup(t, lr.instance).props["text"] == cr.children[k - 1].values["text"]
+
+  test "at most the limit, and truncated when there were more":
+    var idx: SurfaceIndex
+    let t = screen(["a", "b", "c"])
+    let root = idx.locate(t, %*{"segments": [{"role": "window", "keys": {}}]})
+    let two = idx.childrenRead(t, root.instance, "row", @[], 2)
+    check two.children.len == 2
+    check two.truncated
+    check two.children[0].values.len == 0
+    let three = idx.childrenRead(t, root.instance, "row", @[], 3)
+    check three.children.len == 3
+    check not three.truncated

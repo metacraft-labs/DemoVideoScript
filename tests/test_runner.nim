@@ -95,6 +95,47 @@ suite "the runner on the reference backend":
     let r = runJson(root / "tests/runner/reload-main.yaml", "cmd:" & refapp)
     check r["outcome"].getStr == "passed"
 
+  test "a predicate over a role's children costs one children call, not a locate and a read per child":
+    # the calls on the wire (DVS_PROTOCOL_TRANSCRIPT), with the reference
+    # backend reading children in one call and with it withholding that
+    proc calls(extra: string): (JsonNode, seq[JsonNode]) =
+      let t = getTempDir() / "dvs-children-" & $getCurrentProcessId()
+      defer: removeFile(t)
+      let r = runJson(root / "tests/runner/children-predicates.yaml", "cmd:" & refapp & extra,
+                      env = [("DVS_PROTOCOL_TRANSCRIPT", t)])
+      var cs: seq[JsonNode]
+      for line in lines(t):
+        if line.startsWith("> "): cs.add parseJson(line[2 .. ^1])
+      (r, cs)
+    proc childLocates(cs: seq[JsonNode]): int =
+      for c in cs:
+        if c["call"].getStr == "locate" and c["locator"].hasKey("parent"): inc result
+    proc childrenCalls(cs: seq[JsonNode]): int =
+      for c in cs:
+        if c["call"].getStr == "children": inc result
+    let (batched, bc) = calls("")
+    let (single, sc) = calls(" --without=observe.children")
+    for r in [batched, single]:
+      checkpoint $r
+      check r["outcome"].getStr == "failed"
+      check r["steps"][0]["status"].getStr == "passed"
+      check r["steps"][1]["status"].getStr == "failed"
+    # two assertions over three notes: two calls. Located one at a time, even
+    # read lazily, they cost seven locates: at-most(3) locates a fourth note
+    # to know there is none, and shows-only(home) every note up to Recipes,
+    # the one not tagged home
+    check childrenCalls(bc) == 2
+    check childLocates(bc) == 0
+    check childrenCalls(sc) == 0
+    check childLocates(sc) == 7
+    # what the failing observation records is every child that came back,
+    # the same either way
+    let kidsB = batched["steps"][1]["observed"]["assert:shows-only(home)"]["children"]["note"]
+    let kidsS = single["steps"][1]["observed"]["assert:shows-only(home)"]["children"]["note"]
+    check kidsB.len == 3
+    check kidsB == kidsS
+    check kidsB[2]["tags"] == %["food"]
+
   test "a client action with settle: false is not followed by settled, and one without it is":
     proc settledAfterReload(file: string): bool =
       let t = getTempDir() / "dvs-reload-" & $getCurrentProcessId()
