@@ -111,6 +111,12 @@ type
     send*: proc (action: JsonNode) {.closure.}
       ## A normalised input step with its targets resolved to instance ids
       ## ("target", "from", "to", "via") and, in realistic runs, "timing".
+    delivered*: proc (): JsonNode {.closure.}
+      ## What the last `send` delivered, in the backend's units, when the
+      ## backend says: `{"pointer": [{action, x, y, ...}]}`, each pointer
+      ## action where it landed (an anchor the backend resolved inside the
+      ## target). nil, or a nil answer, when it does not say; the runner's
+      ## input timeline then places a pointer action at its target's centre.
     await*: proc (condition: string; instance: string; timeoutMs: int): bool {.closure.}
       ## A named sync condition (`settled`, a pack condition, or a role's
       ## condition on `instance`). False when the deadline passed.

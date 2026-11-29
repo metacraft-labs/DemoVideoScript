@@ -171,8 +171,15 @@ proc spawnJsonLinesBackend*(command: string; args: seq[string] = @[]; workDir = 
       result.children.add ChildRead(instance: k{"instance"}.getStr,
                                     values: (if k{"values"} == nil: newJObject() else: k["values"]))
     result.truncated = j{"truncated"}.getBool
+  var lastDelivered: JsonNode = nil
   result.send = proc (action: JsonNode) =
-    discard c.call("send", %*{"action": action}, callLimitMs(StepCallFloorMs, defaultCallTimeoutMs()))
+    lastDelivered = nil
+    let j = c.call("send", %*{"action": action}, callLimitMs(StepCallFloorMs, defaultCallTimeoutMs()))
+    # a backend that says where its pointer actions landed answers with
+    # `delivered`; one that does not answers `{ok}` alone
+    if j != nil and j.kind == JObject and j{"delivered"} != nil and j["delivered"].kind == JObject:
+      lastDelivered = j["delivered"]
+  result.delivered = proc (): JsonNode = lastDelivered
   result.await = proc (condition, instance: string; timeoutMs: int): bool =
     c.call("await", %*{"condition": condition, "instance": instance, "timeoutMs": timeoutMs},
            timeoutMs + 10_000){"met"}.getBool
@@ -255,6 +262,9 @@ proc dispatch*(b: Backend; req: JsonNode): JsonNode =
       res["truncated"] = %cr.truncated
     of "send":
       b.send(req{"action"})
+      if b.delivered != nil:
+        let d = b.delivered()
+        if d != nil and d.kind == JObject and d.len > 0: res["delivered"] = d
     of "await":
       if b.awaitProgress != nil:
         let o = b.awaitProgress(req{"condition"}.getStr, req{"instance"}.getStr,

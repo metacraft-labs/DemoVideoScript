@@ -43,10 +43,32 @@ run, for a person or an agent:
 | `outcome`, `message`                                     | `passed`, `failed`, `unsupported` or `error`, and why                                                                                                                                                                                                                  |
 | `steps[]`                                                | per step: `index`, `path` (where it is in the file), `kind`, `status`, `message`, `startMs`/`endMs` (the run's clock), `virtualStartMs`/`virtualEndMs` (the virtual timeline), `resolved` locators and chords, `observed` values, `artifacts`, a capture step's `name` |
 | `media`, `recordingStartMs`                              | the session media, and when on the run's clock it started                                                                                                                                                                                                              |
+| `steps[].inputs`, `steps[].inputsSentMs`                 | an input step: what it sent, as the scenario names it (keys like `Ctrl+K`, typed characters, pointer moves, clicks, drags and the wheel at the cells or pixels they landed on), and when it was sent; for an input overlay (see below)                                 |
 | `unsupported`, `diagnostics`                             | the capabilities a backend lacked; lint findings                                                                                                                                                                                                                       |
 
 Read the manifest and the state files first; open the media only at the step that
 failed.
+
+### The input timeline
+
+Each input step records what it sent as `inputs`. A video tool draws these as an
+overlay: the keys pressed, and the pointer's moves and clicks. The events use the
+scenario's own terms rather than the bytes a backend delivered:
+
+```json
+{"kind": "key", "label": "Ctrl+K", "atMs": 0}
+{"kind": "text", "text": "r", "atMs": 115.7}
+{"kind": "pointer", "action": "click", "x": 29.5, "y": 5.5, "atMs": 900, "button": "left", "count": 1}
+```
+
+`atMs` is how far into the input's own pacing the event happens: the key delays, or
+the pointer's path. It is counted from `inputsSentMs` on the run's clock. `x` and `y`
+are in the backend's units (`backend.units`: cells or pixels). A backend may answer
+`send` with `delivered`, saying where its pointer actions landed (for example an
+anchor it resolved inside the target), and the timeline uses those positions. When a
+backend gives none, the timeline uses the end of the path the runner planned, which
+is the target's centre. A pointer event without `x` and `y` landed somewhere neither
+side could say, as in a `fast` run.
 
 ### CI
 

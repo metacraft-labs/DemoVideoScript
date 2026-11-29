@@ -24,6 +24,9 @@ type
 
   RefappState = ref object
     app: App
+    delivered: seq[JsonNode]
+      ## the pointer actions the last send delivered, at the centre of the
+      ## cell each landed on (the protocol's `delivered`)
     fixture: JsonNode
     stageClosed: bool
     defect: PlantedDefect
@@ -306,7 +309,11 @@ proc movePath(st: RefappState; path: JsonNode; code: int) =
     last = t
     st.feed(sgr(code, int(p[1].getFloat + 0.5), int(p[0].getFloat + 0.5), true))
 
+proc landed(st: RefappState; action: string; row, col: int) =
+  st.delivered.add %*{"action": action, "x": float(col) + 0.5, "y": float(row) + 0.5}
+
 proc sendAction(st: RefappState; a: JsonNode) =
+  st.delivered = @[]
   st.requireApp()
   st.beforeSend = st.app.surface
   st.realistic = a.hasKey("timing")
@@ -344,11 +351,13 @@ proc sendAction(st: RefappState; a: JsonNode) =
         of "right": 2
         else: 0
       st.feed(sgr(b + modBits(st.heldMods), row, col, isPress))
+      st.landed((if isPress: "press" else: "release"), row, col)
   elif a.hasKey("move") or a.hasKey("hover"):
     let v = (if a.hasKey("move"): a["move"] else: a["hover"])
     st.movePath(timing{"path"}, 35)
     let (row, col) = st.anchorCell(targets["target"].getStr, v{"anchor"}.getStr)
     st.feed(sgr(35 + modBits(st.heldMods), row, col, true))
+    st.landed("move", row, col)
     if a.hasKey("hover"):
       let f = v{"for"}.getStr("")
       if f.len > 0:
@@ -371,6 +380,7 @@ proc sendAction(st: RefappState; a: JsonNode) =
     for _ in 1 .. v{"count"}.getInt(1):
       st.feed(sgr(b + modBits(mods), row, col, true))
       st.feed(sgr(b + modBits(mods), row, col, false))
+    st.landed("click", row, col)
   elif a.hasKey("drag"):
     let v = a["drag"]
     st.movePath(timing{"approach"}, 35)
@@ -386,6 +396,8 @@ proc sendAction(st: RefappState; a: JsonNode) =
     let (r1, c1) = st.anchorCell(targets["to"].getStr, ta)
     st.feed(sgr(32 + mods, r1, c1, true))
     st.feed(sgr(0 + mods, r1, c1, false))
+    st.landed("press", r0, c0)
+    st.landed("release", r1, c1)
   elif a.hasKey("wheel"):
     let v = a["wheel"]
     let (row, col) = st.anchorCell(targets["target"].getStr, v{"anchor"}.getStr)
@@ -396,6 +408,7 @@ proc sendAction(st: RefappState; a: JsonNode) =
       else: 67
     for _ in 1 .. v{"amount"}.getInt(1):
       st.feed(sgr(code + modBits(st.heldMods), row, col, true))
+    st.landed("wheel", row, col)
   else:
     raise backendError(beProtocol, "send: no input action in " & $a)
   st.ids.clear()   # instance ids are valid until the next input
@@ -579,6 +592,8 @@ proc newRefappBackend*(defect: PlantedDefect = dfNone; without: seq[string] = @[
       result.children.add ChildRead(instance: lr.instance,
         values: (if properties.len == 0: newJObject() else: st.readIn(lr.instance, properties)))
       inc k
+  result.delivered = proc (): JsonNode =
+    if st.delivered.len == 0: nil else: %*{"pointer": st.delivered}
   result.send = proc (action: JsonNode) =
     if st.churning and st.sendRedrawPending and action{"targets"} != nil and
        action["targets"].len > 0:

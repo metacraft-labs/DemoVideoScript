@@ -9,7 +9,7 @@
 
 import std/[json, os, osproc, times, monotimes, tables, strutils, options, sets, math, sequtils]
 import ./model, ./yaml, ./scenario, ./lint, ./backend, ./eval, ./pacing, ./emit, ./predicates,
-  ./grammar
+  ./grammar, ./inputs
 
 const RunnerVersion* = "0.1.0"
 
@@ -79,6 +79,10 @@ type
     artifacts*: seq[string]
     name*: string               ## a capture step's capture name
     client*: string             ## the client the step was addressed to; "" with one client
+    inputs*: JsonNode
+      ## An input step: what it sent, for an input overlay (`inputs.nim`);
+      ## nil for other steps
+    inputsSentMs*: float        ## when on the run's clock the input was sent
 
   Unsupported* = object
     path*: string
@@ -523,7 +527,7 @@ proc pointerPath(r: var Run; s: Step; instance: string; commit = false;
 proc pathDuration(path: JsonNode): float =
   if path == nil or path.len == 0: 0.0 else: path[^1][2].getFloat
 
-proc resolveChords(r: var Run; s: Step): string =
+proc resolveChordList(r: var Run; s: Step): seq[Chord] =
   var cs = s.chords
   if s.bound != "":
     let bound = r.b.resolveChord(s.bound)
@@ -531,7 +535,7 @@ proc resolveChords(r: var Run; s: Step): string =
     try: cs = parseChordSequence(bound.get)
     except GrammarError as e: fail("the binding resolver returned '" & bound.get & "': " & e.msg)
   for c in cs.mitems: c = resolveMod(c, r.platform)
-  $cs
+  cs
 
 proc sendInputOnce(r: var Run; s: Step; sr: var StepResult): float =
   ## Sends one input action; returns the pacing time it carries (virtual timing).
@@ -542,6 +546,10 @@ proc sendInputOnce(r: var Run; s: Step; sr: var StepResult): float =
   var targets = newJObject()
   var resolved = newJObject()
   var timing = newJObject()
+  var chords: seq[Chord]
+  var keyDelays: seq[float]
+  var approach, path: JsonNode
+  var mods: set[Modifier]
   proc resolveTarget(r: var Run; t: Target; name: string): string =
     let lr = r.locateOne(t.at)
     targets[name] = %lr.instance
@@ -552,22 +560,26 @@ proc sendInputOnce(r: var Run; s: Step; sr: var StepResult): float =
     if s.kind in {stPress, stRelease} and s.isButton:
       discard r.resolveTarget(s.target, "target")
   of stChord:
-    let text = r.resolveChords(s)
+    chords = r.resolveChordList(s)
+    let text = $chords
     action["chord"] = %text
     resolved["chord"] = %text
   of stType:
     let d = r.keyDelays(s, s.text.len)
+    keyDelays = d
     if d.len > 0: timing["keyDelaysMs"] = %d
   of stMove, stHover, stClick, stWheel:
     let id = r.resolveTarget(s.target, "target")
     let p = r.pointerPath(s, id, commit = s.kind == stClick)
+    path = p
     if p != nil: timing["path"] = p
     if s.kind == stClick and s.modifiers != {}:
       let resolvedMods = resolveMod(Chord(modifiers: s.modifiers, key: "a"), r.platform).modifiers
-      var mods = newJArray()
+      mods = resolvedMods
+      var modNames = newJArray()
       for m in Modifier:
-        if m in resolvedMods: mods.add %($m)
-      action["click"]["modifiers"] = mods
+        if m in resolvedMods: modNames.add %($m)
+      action["click"]["modifiers"] = modNames
   of stDrag:
     let fromId = r.resolveTarget(s.dragFrom, "from")
     var via = newJArray()
@@ -580,12 +592,15 @@ proc sendInputOnce(r: var Run; s: Step; sr: var StepResult): float =
     var viaIds: seq[string]
     for v in via: viaIds.add v.getStr
     let p2 = r.pointerPath(s, toId, commit = true, via = viaIds)
+    approach = p1
+    path = p2
     if s.modifiers != {}:
       let resolvedMods = resolveMod(Chord(modifiers: s.modifiers, key: "a"), r.platform).modifiers
-      var mods = newJArray()
+      mods = resolvedMods
+      var modNames = newJArray()
       for m in Modifier:
-        if m in resolvedMods: mods.add %($m)
-      action["drag"]["modifiers"] = mods
+        if m in resolvedMods: modNames.add %($m)
+      action["drag"]["modifiers"] = modNames
     if p1 != nil: timing["approach"] = p1
     if p2 != nil: timing["path"] = p2
     discard toId
@@ -594,7 +609,12 @@ proc sendInputOnce(r: var Run; s: Step; sr: var StepResult): float =
   if timing.len > 0 and r.opts.mode == tmRealistic: action["timing"] = timing
   # added to, not replaced: the callouts noted when the step started stay
   for k, v in resolved: sr.resolved[k] = v
+  sr.inputsSentMs = r.ms
   r.b.send(action)
+  # what was sent, for an input overlay: in the scenario's terms, placed where
+  # the backend says it landed
+  sr.inputs = stepInputs(s, chords, keyDelays, approach, path, mods,
+                         (if r.b.delivered == nil: nil else: r.b.delivered()))
   var pacing = 0.0
   if timing.hasKey("keyDelaysMs"):
     for d in timing["keyDelaysMs"]: pacing += d.getFloat
@@ -756,6 +776,9 @@ proc stepJson*(sr: StepResult): JsonNode =
   if sr.artifacts.len > 0: result["artifacts"] = %sr.artifacts
   if sr.name != "": result["name"] = %sr.name
   if sr.client != "": result["client"] = %sr.client
+  if sr.inputs != nil and sr.inputs.len > 0:
+    result["inputs"] = sr.inputs
+    result["inputsSentMs"] = %sr.inputsSentMs
 
 proc manifestJson*(res: RunResult; r: Run): JsonNode =
   var steps = newJArray()

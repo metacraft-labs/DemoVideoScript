@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/metacraft-labs/DemoVideoScript/schemas/v1/backend-protocol.schema.json",
   "title": "DemoVideoScript backend protocol, version 1 (JSON lines)",
-  "$comment": "A response answers the request with the same id: response-<call> (response-empty for stage, end-stage, send, client, shutdown) or response-error.",
+  "$comment": "A response answers the request with the same id: response-<call> (response-empty for stage, end-stage, client, shutdown) or response-error.",
   "$defs": {
     "segment": {
       "oneOf": [
@@ -418,6 +418,68 @@
           "type": "array",
           "items": {
             "type": "string"
+          }
+        }
+      }
+    },
+    "response-send": {
+      "type": "object",
+      "required": [
+        "id",
+        "ok"
+      ],
+      "additionalProperties": false,
+      "$comment": "An input delivered. 'delivered' (optional) says where its pointer actions landed, in the backend's units: the runner's input timeline places them there instead of at the target's centre.",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "ok": {
+          "const": true
+        },
+        "delivered": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "pointer": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "action",
+                  "x",
+                  "y"
+                ],
+                "properties": {
+                  "action": {
+                    "enum": [
+                      "move",
+                      "press",
+                      "release",
+                      "click",
+                      "wheel"
+                    ]
+                  },
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  },
+                  "button": {
+                    "enum": [
+                      "left",
+                      "right",
+                      "middle"
+                    ]
+                  },
+                  "cursor": {
+                    "type": "string",
+                    "$comment": "the pointer's shape where it landed, when the backend can read it"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -875,6 +937,9 @@
         },
         {
           "$ref": "#/$defs/response-record"
+        },
+        {
+          "$ref": "#/$defs/response-send"
         },
         {
           "$ref": "#/$defs/response-empty"

@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 schema = json.loads((ROOT / "schemas/v1/backend-protocol.schema.json").read_text())
 V = jsonschema.Draft202012Validator(schema)
 req = jsonschema.Draft202012Validator({**schema, "oneOf": [{"$ref": "#/$defs/request"}]})
-EMPTY = {"stage", "end-stage", "send", "shutdown"}
+EMPTY = {"stage", "end-stage", "shutdown"}
 
 
 def response_validator(call):
