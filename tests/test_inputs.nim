@@ -73,6 +73,31 @@ suite "a step's inputs":
     check ev[2]["atMs"].getFloat == 80 and ev[5]["atMs"].getFloat == 180
     check ev[5]["x"].getFloat == 9
 
+  test "a path is bent onto where its action landed, with no jump":
+    # The runner plans a path to the target's centre; the backend delivered
+    # the press at an anchor (a drag handle) 30 units left of it. The moves
+    # are bent in proportion to their time: the first stays, the last ends
+    # on the delivered point.
+    let s = step("drag: { from: search-field, to: note-list }")
+    let ev = stepInputs(s, @[], @[], %*[[100.0, 0.0, 0.0], [100.0, 50.0, 50.0], [100.0, 100.0, 100.0]],
+                        %*[[100.0, 100.0, 0.0], [200.0, 100.0, 100.0]], {},
+                        %*{"pointer": [{"action": "press", "x": 70.0, "y": 100.0},
+                                       {"action": "release", "x": 200.0, "y": 100.0}]})
+    check ev[0]["x"].getFloat == 100            # where the approach started
+    check ev[1]["x"].getFloat == 85             # half way: half the bend
+    check ev[2]["x"].getFloat == 70             # on the handle
+    check ev[3]["action"].getStr == "press" and ev[3]["x"].getFloat == 70
+    check ev[^1]["action"].getStr == "release" and ev[^1]["x"].getFloat == 200
+
+  test "a click's path ends where the backend delivered the click":
+    let s = step("click: search-field")
+    let ev = stepInputs(s, @[], @[], nil, %*[[0.0, 0.0, 0.0], [10.0, 10.0, 40.0], [20.0, 20.0, 80.0]],
+                        {}, %*{"pointer": [{"action": "click", "x": 24.0, "y": 12.0}]})
+    check ev[0]["x"].getFloat == 0 and ev[0]["y"].getFloat == 0   # the start stays
+    check ev[1]["x"].getFloat == 12 and ev[1]["y"].getFloat == 6  # half the miss (4, -8)
+    check ev[2]["x"].getFloat == 24 and ev[2]["y"].getFloat == 12 # on the click
+    check ev[3]["action"].getStr == "click" and ev[3]["x"].getFloat == 24
+
   test "the wheel names its direction and amount":
     let s = step("wheel: { at: note-list, direction: down, amount: 3 }")
     let ev = stepInputs(s, @[], @[], nil, nil, {},

@@ -50,12 +50,21 @@ proc at(e: JsonNode; x, y: float): JsonNode =
   e["y"] = %y
   e
 
-proc pathMoves(path: JsonNode; offset: float; drag: bool; into: JsonNode) =
-  ## A paced pointer path ([x, y, ms] points) as moves.
+proc pathMoves(path: JsonNode; offset: float; drag: bool; into: JsonNode;
+               bend: tuple[x, y: float] = (0.0, 0.0)) =
+  ## A paced pointer path ([x, y, ms] points) as moves. `bend` is how far
+  ## the action the path leads to landed from the path's end (an anchor the
+  ## backend resolved inside the target): each point moves by it in
+  ## proportion to the time it is reached, as the backend bends the path it
+  ## delivers, so the moves end where the action landed.
   if path == nil or path.kind != JArray: return
+  let total = (if path.len > 0 and path[^1].kind == JArray and path[^1].len >= 3:
+                 path[^1][2].getFloat else: 0.0)
   for p in path:
     if p.kind != JArray or p.len < 3: continue
-    let e = pointerEvent("move", offset + p[2].getFloat).at(p[0].getFloat, p[1].getFloat)
+    let f = (if total > 0: p[2].getFloat / total else: 1.0)
+    let e = pointerEvent("move", offset + p[2].getFloat).at(p[0].getFloat + bend.x * f,
+                                                             p[1].getFloat + bend.y * f)
     if drag: e["drag"] = %true
     into.add e
 
@@ -88,6 +97,12 @@ proc place(e: JsonNode; delivered: JsonNode; action: string; nth: int;
     if d{"cursor"} != nil and d["cursor"].kind == JString: result["cursor"] = d["cursor"]
   elif fallback.ok: result = e.at(fallback.x, fallback.y)
   else: result = e
+
+proc bendTo(path: JsonNode; delivered: JsonNode; action: string; nth: int): tuple[x, y: float] =
+  ## How far the backend says the `nth` `action` landed from `path`'s end.
+  let e = pathEnd(path)
+  let d = deliveredPointer(delivered, action, nth)
+  if e.ok and d != nil: (d["x"].getFloat - e.x, d["y"].getFloat - e.y) else: (0.0, 0.0)
 
 proc modifierNames(mods: set[Modifier]): JsonNode =
   result = newJArray()
@@ -127,32 +142,33 @@ proc stepInputs*(s: Step; chords: seq[Chord]; keyDelaysMs: seq[float];
       e["action"] = %action
       result.add e
   of stMove, stHover:
-    pathMoves(path, 0.0, false, result)
+    pathMoves(path, 0.0, false, result, bendTo(path, delivered, "move", 0))
     let e = pointerEvent("move", pathMs(path))
     result.add e.place(delivered, "move", 0, pathEnd(path))
     if s.kind == stHover and s.hoverFor > 0: e["holdMs"] = %float(s.hoverFor)
   of stClick:
-    pathMoves(path, 0.0, false, result)
+    pathMoves(path, 0.0, false, result, bendTo(path, delivered, "click", 0))
     let e = pointerEvent("click", pathMs(path))
     e["button"] = %($s.button)
     e["count"] = %max(1, s.count)
     if resolvedMods != {}: e["modifiers"] = modifierNames(resolvedMods)
     result.add e.place(delivered, "click", 0, pathEnd(path))
   of stWheel:
-    pathMoves(path, 0.0, false, result)
+    pathMoves(path, 0.0, false, result, bendTo(path, delivered, "wheel", 0))
     let e = pointerEvent("wheel", pathMs(path))
     e["direction"] = %($s.direction)
     e["amount"] = %max(1, s.amount)
     result.add e.place(delivered, "wheel", 0, pathEnd(path))
   of stDrag:
-    pathMoves(approach, 0.0, false, result)
+    pathMoves(approach, 0.0, false, result, bendTo(approach, delivered, "press", 0))
     let t0 = pathMs(approach)
     let press = pointerEvent("press", t0)
     press["button"] = %($s.button)
     if resolvedMods != {}: press["modifiers"] = modifierNames(resolvedMods)
     result.add press.place(delivered, "press", 0, pathEnd(approach))
-    pathMoves(path, t0, true, result)
+    pathMoves(path, t0, true, result, bendTo(path, delivered, "release", 0))
     let release = pointerEvent("release", t0 + pathMs(path))
     release["button"] = %($s.button)
     result.add release.place(delivered, "release", 0, pathEnd(path))
   else: discard
+
