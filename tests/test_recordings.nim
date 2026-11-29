@@ -272,6 +272,16 @@ suite "a wait's timeout":
     # the same wait, read quickly, passes: the failure is the overrun
     check run(["run", wait, "--pack", pack, "--backend", "refapp", "--record", "off"]).code == 0
 
+  test "a wait that overran without the condition ever holding says so in one sentence":
+    # four notes are never there: the overrun message names what the check saw
+    let wait = root / "tests/runner/wait-overrun-never.yaml"
+    let (o, code) = run(["run", wait, "--pack", pack, "--backend", "refapp-slow-read", "--json", "--record", "off"])
+    checkpoint o
+    check code == 1
+    check "overran its 100 ms timeout" in o
+    check "ms, and the condition never held: " in o
+    check "and it the condition" notin o
+
 suite "a check reads only the children that decide it":
   test "some decided by the first of thirty children locates one child, not thirty":
     # thirty notes, only the first pinned: `has-pinned` ("some note: note.pinned

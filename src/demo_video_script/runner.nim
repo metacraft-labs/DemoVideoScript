@@ -559,8 +559,8 @@ proc overran(r: var Run; timeout: int; waitStart, checkStart: float; found: stri
   ## condition holding, else what it saw.
   fail("the wait overran its " & $timeout & " ms timeout: it took " &
        $int(r.ms - waitStart) & " ms, the last check (started before the deadline) " &
-       $int(r.ms - checkStart) & " ms, and it " &
-       (if found == "": "found the condition holding only after the deadline"
+       $int(r.ms - checkStart) & " ms, and " &
+       (if found == "": "it found the condition holding only after the deadline"
         else: "the condition never held: " & found))
 
 proc waitStep(r: var Run; s: Step; observed: var JsonNode) =

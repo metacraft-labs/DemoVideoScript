@@ -1,0 +1,12 @@
+scenario: 1
+name: runner/wait-overrun-never
+pack: notes-app
+summary: A wait that overran with its condition never holding names what the check saw.
+stage:
+  - use: seed-notes
+    with: { fixture: ../../conformance/fixtures/three-notes.json }
+  - use: launch-app
+steps:
+  - wait:
+      until: { at: note-list, count: 4 }
+      timeout: 100ms
