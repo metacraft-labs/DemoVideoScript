@@ -18,6 +18,7 @@ J = "src/demo_video_script/jsonlines.nim"
 A = "conformance/refapp/refapp_backend.nim"
 N = "conformance/app/notes_core.nim"
 SU = "src/demo_video_script/surface.nim"
+I = "src/demo_video_script/inputs.nim"
 
 CHECK = '''  if missing.len > 0:
     r.res.unsupported = missing
@@ -72,6 +73,14 @@ ARMS = [
     Arm("J3", J, "  max(floorMs, configuredMs)", "  floorMs",
         "a call's own limit caps the run's DVS_BACKEND_TIMEOUT_MS"),
     Arm("A1", A, "    if st.stageClosed:", "    if false:", "the backend accepts stage calls after end-stage"),
+    Arm("I1", I, "  if d != nil:\n    result = e.at(", "  if false:\n    result = e.at(",
+        "the input timeline ignores where the backend says a pointer action landed"),
+    Arm("I2", I, "    result.add c.key.toUpperAscii", "    result.add c.key",
+        "a chord's letter named as typed, not as a person reads it (Ctrl+k)"),
+    Arm("I3", I, "      if k < keyDelaysMs.len: t += keyDelaysMs[k]", "      discard",
+        "typed characters noted without their key delays"),
+    Arm("J4", J, "        if d != nil and d.kind == JObject and d.len > 0: res[\"delivered\"] = d",
+        "        discard d", "the JSON-lines host drops a backend's delivered positions"),
     Arm("N1", N, "      let t = (if e.time > 0: e.time else: app.now)", "      let t = app.now",
         "a double-click timed on the handling clock, not the window system's"),
     Arm("K1", R, '  if r.b.children != nil and "observe.children" in r.capSet:', "  if false:",
