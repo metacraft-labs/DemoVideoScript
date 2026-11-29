@@ -226,3 +226,148 @@ func projectOntoAxis*(src, dst, p: Point): float =
   let dist = sqrt(dx*dx + dy*dy)
   if dist <= 1e-9: return 0.0
   ((p.x - src.x) * dx + (p.y - src.y) * dy) / dist
+
+# ---------------------------------------------------------------------------
+# Human pointer motion: Fitts'-law timing, minimum-jerk submovements
+# ---------------------------------------------------------------------------
+#
+# `bezierMousePath` gives a path's *shape* and leaves its timing to the caller,
+# which spaced the points evenly in time: every move took the same time and
+# ran at one speed from start to stop. A hand does neither. The model below
+# follows the motor-control literature in four places:
+#
+#   * **Duration** grows with the index of difficulty, Fitts' law
+#     `MT = a + b·log2(D/W + 1)` (Shannon form; D the distance, W the target's
+#     width along the approach): a long move to a small button takes longer
+#     than a short one to a wide row.
+#   * **Speed profile.** Each submovement follows the minimum-jerk profile
+#     `s(τ) = 10τ³ − 15τ⁴ + 6τ⁵` (Flash & Hogan, 1985): it starts and ends at
+#     rest, with its peak speed in the middle, which is the ease-in-out a viewer
+#     reads as a hand.
+#   * **Overshoot and correction.** A fast aimed move lands a little past its
+#     target and a second, short submovement brings it back (Meyer et al.,
+#     1988). A move longer than a couple of target widths therefore aims at a
+#     point a few percent beyond the target, and then corrects.
+#   * **Tremor.** A small, smooth perpendicular wobble, zero at both ends,
+#     keeps the path from being a perfect curve.
+#
+# Before a click or a press the hand rests on the target for a moment (the
+# dwell), which is the last point of the path repeated at a later time.
+#
+# Everything is seeded: `(src, dst, width, seed, motion)` always yields the same
+# timed points, so a render made from a run reproduces.
+
+type
+  TimedPoint* = object
+    ## A pointer position (`x`, `y`, the backend's units) reached `ms`
+    ## milliseconds after the move began.
+    x*, y*, ms*: float
+
+  PointerMotion* = object
+    ## The parameters of `humanPointerPath`.
+    fittsA*, fittsB*: float  ## Fitts' law intercept (ms) and slope (ms per bit)
+    minMs*, maxMs*: float    ## the clamp on a whole move's duration (without the dwell)
+    overshoot*: float        ## the primary submovement's overshoot, a fraction of
+                             ## the distance (0: none)
+    maxOvershoot*: float     ## its cap, in the backend's units
+    curvature*: float        ## the path's bow off the straight line, a fraction
+                             ## of the distance
+    jitter*: float           ## the tremor's amplitude, in the backend's units
+    sampleMs*: float         ## the time between path points (16.7 ms: 60 Hz)
+    dwellMs*: float          ## the rest on the target at the end (0: none)
+
+func minimumJerk*(t: float): float =
+  ## The minimum-jerk position profile on [0, 1]: 0 at 0, 1 at 1, with zero
+  ## speed and acceleration at both ends.
+  let u = clamp(t, 0.0, 1.0)
+  u*u*u*(10.0 - 15.0*u + 6.0*u*u)
+
+func presetScale(preset: PacingPreset): float =
+  case preset
+  of ppTexting: 0.85
+  of ppQuick: 1.0
+  of ppThoughtful: 1.15
+  of ppCareful: 1.3
+
+func pointerMotionFor*(preset: PacingPreset; commit: bool): PointerMotion =
+  ## The motion of a preset, in pixels. `commit` (a click, a press, a release)
+  ## adds the dwell before the button acts; a plain move or hover has none.
+  let s = presetScale(preset)
+  PointerMotion(fittsA: 180.0 * s, fittsB: 130.0 * s, minMs: 220.0 * s, maxMs: 1300.0 * s,
+                overshoot: 0.06, maxOvershoot: 36.0, curvature: 0.10, jitter: 0.8,
+                sampleMs: 1000.0 / 60.0, dwellMs: (if commit: 150.0 * s else: 0.0))
+
+func fittsDurationMs*(distance, width: float; m: PointerMotion): float =
+  ## A move's duration by Fitts' law, clamped to `[m.minMs, m.maxMs]`. A zero
+  ## distance takes no time.
+  if distance <= 1e-9: return 0.0
+  let w = max(width, 4.0)
+  clamp(m.fittsA + m.fittsB * log2(distance / w + 1.0), m.minMs, m.maxMs)
+
+proc humanPointerPath*(src, dst: Point; targetWidth: float; seed: int64;
+                       m: PointerMotion): seq[TimedPoint] =
+  ## The timed path of a pointer moving from `src` to a target of width
+  ## `targetWidth` centred on `dst` (module notes above). The first point is
+  ## `src` at 0 ms; the last is exactly `dst`, at the move's duration plus the
+  ## dwell. Times never decrease. Deterministic in its arguments.
+  var rng = newPacingRng(seed)
+  let dx = dst.x - src.x
+  let dy = dst.y - src.y
+  let dist = sqrt(dx*dx + dy*dy)
+  result.add TimedPoint(x: src.x, y: src.y, ms: 0.0)
+  if dist <= 0.5:
+    if dist > 0.0: result.add TimedPoint(x: dst.x, y: dst.y, ms: m.sampleMs)
+    if m.dwellMs > 0: result.add TimedPoint(x: dst.x, y: dst.y, ms: result[^1].ms + m.dwellMs)
+    return
+  let ux = dx / dist
+  let uy = dy / dist
+  let px = -uy
+  let py = ux
+  # the whole move, with a ±6 % human variation
+  let total = fittsDurationMs(dist, targetWidth, m) * (0.94 + rng.rand(0.12))
+  # where the primary submovement aims: past the target when it is far
+  var aimX = dst.x
+  var aimY = dst.y
+  let w = max(targetWidth, 4.0)
+  if m.overshoot > 0 and dist > 2.0 * w:
+    let over = min(dist * m.overshoot * (0.6 + rng.rand(0.8)), m.maxOvershoot)
+    let side = (rng.rand(2.0) - 1.0) * 0.35 * over
+    aimX = dst.x + ux * over + px * side
+    aimY = dst.y + uy * over + py * side
+  let corrects = aimX != dst.x or aimY != dst.y
+  let t1 = (if corrects: total * 0.8 else: total)
+  let t2 = total - t1
+  # the primary submovement's bow (a quadratic Bézier's control point) and
+  # its tremor (two incommensurate sines under a sin(πτ) envelope)
+  let bow = (rng.rand(2.0) - 1.0) * m.curvature * dist
+  let cx = (src.x + aimX) / 2 + px * bow
+  let cy = (src.y + aimY) / 2 + py * bow
+  let f1 = 2.0 + rng.rand(1.5)
+  let f2 = 4.5 + rng.rand(2.5)
+  let ph1 = rng.rand(2.0 * PI)
+  let ph2 = rng.rand(2.0 * PI)
+  let n1 = max(2, int(ceil(t1 / m.sampleMs)))
+  for i in 1 .. n1:
+    let tau = i.float / n1.float
+    let s = minimumJerk(tau)
+    let mt = 1.0 - s
+    var x = mt*mt*src.x + 2.0*mt*s*cx + s*s*aimX
+    var y = mt*mt*src.y + 2.0*mt*s*cy + s*s*aimY
+    let wob = m.jitter * sin(PI * tau) *
+              (0.6 * sin(2.0 * PI * f1 * tau + ph1) + 0.4 * sin(2.0 * PI * f2 * tau + ph2))
+    x += px * wob
+    y += py * wob
+    result.add TimedPoint(x: x, y: y, ms: t1 * tau)
+  if corrects:
+    let n2 = max(2, int(ceil(t2 / m.sampleMs)))
+    for i in 1 .. n2:
+      let s = minimumJerk(i.float / n2.float)
+      result.add TimedPoint(x: aimX + (dst.x - aimX) * s, y: aimY + (dst.y - aimY) * s,
+                            ms: t1 + t2 * i.float / n2.float)
+  result[^1].x = dst.x
+  result[^1].y = dst.y
+  result[^1].ms = total
+  if m.dwellMs > 0:
+    # the rest before the button acts: a log-normal draw around the dwell
+    let d = clamp(exp(gauss(rng, ln(m.dwellMs) - 0.045, 0.3)), m.dwellMs * 0.4, m.dwellMs * 2.5)
+    result.add TimedPoint(x: dst.x, y: dst.y, ms: total + d)

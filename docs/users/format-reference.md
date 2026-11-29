@@ -199,6 +199,17 @@ Any step may carry:
 `thoughtful`, `careful`) or parameters (`preset`, `key-mean`, `key-sigma`, `key-min`,
 `key-max`, `curvature`, `overshoot`, `commit-pause`, `seed`).
 
+In realistic and virtual runs on a pixel backend, the pointer moves the way a hand does. A
+move's duration follows Fitts' law, so it grows with the distance and shrinks with the
+target's width along the approach. The speed eases in and out on a minimum-jerk profile. A
+long move lands slightly past the target and corrects back onto it, and a small tremor keeps
+the path from being a perfect curve. The pointer rests on the target briefly before a click,
+or before the press and release of a drag. `overshoot` is the overshoot as a fraction of the
+distance (default `0.06`, capped at 36 px). `curvature` is the bow off the straight line as a
+fraction of the distance (default `0.1`). `commit-pause` is the rest before the button acts
+(default `150ms`, scaled by the preset). Paths are seeded, so the same `--seed` reproduces
+them. A fast run plans no path, and the pointer jumps to the target.
+
 Durations are `250ms`, `1.5s`, `2m`, or a number of seconds. Spans are anchored to
 steps, never to seconds, so narration starts at the right moment on every backend.
 

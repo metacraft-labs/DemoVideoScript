@@ -177,3 +177,109 @@ suite "pacing: idle / send-window pauses":
 
   test "a bigger scale produces a bigger pause (same seed)":
     check idlePauseMs(ppQuick, 21, 6.0) > idlePauseMs(ppQuick, 21, 2.0)
+
+# ---------------------------------------------------------------------------
+# Human pointer motion (Fitts' law, minimum jerk, overshoot and correction)
+# ---------------------------------------------------------------------------
+
+proc perpOffset(src, dst: Point; p: TimedPoint): float =
+  let dx = dst.x - src.x
+  let dy = dst.y - src.y
+  let d = sqrt(dx*dx + dy*dy)
+  abs(((p.x - src.x) * dy - (p.y - src.y) * dx) / d)
+
+suite "pacing: human pointer motion":
+  let move = pointerMotionFor(ppQuick, commit = false)
+  let click = pointerMotionFor(ppQuick, commit = true)
+  let a = point(100, 600)
+  let b = point(900, 140)
+
+  test "the minimum-jerk profile rests at both ends and is symmetric":
+    check minimumJerk(0.0) == 0.0
+    check minimumJerk(1.0) == 1.0
+    check abs(minimumJerk(0.5) - 0.5) < 1e-12
+    check minimumJerk(0.01) < 0.0001          # starts at rest
+    check 1.0 - minimumJerk(0.99) < 0.0001    # arrives at rest
+
+  test "Fitts' law: longer moves and smaller targets take longer, inside the clamp":
+    check fittsDurationMs(800, 20, move) > fittsDurationMs(200, 20, move)
+    check fittsDurationMs(400, 10, move) > fittsDurationMs(400, 120, move)
+    check fittsDurationMs(0, 20, move) == 0.0
+    check fittsDurationMs(3, 400, move) == move.minMs
+    check fittsDurationMs(1e7, 1, move) == move.maxMs
+    check fittsDurationMs(800, 40, pointerMotionFor(ppCareful, false)) >
+          fittsDurationMs(800, 40, pointerMotionFor(ppTexting, false))
+
+  test "a path starts at src at 0 ms and ends exactly on dst":
+    for seed in 1'i64 .. 40:
+      let p = humanPointerPath(a, b, 30, seed, move)
+      check p[0].x == a.x and p[0].y == a.y and p[0].ms == 0.0
+      check p[^1].x == b.x and p[^1].y == b.y
+
+  test "the duration follows Fitts' law within its ±6 % variation":
+    for seed in 1'i64 .. 40:
+      let p = humanPointerPath(a, b, 30, seed, move)
+      let d = sqrt((b.x - a.x)^2 + (b.y - a.y)^2)
+      let mt = fittsDurationMs(d, 30, move)
+      check p[^1].ms >= mt * 0.94 - 1e-9
+      check p[^1].ms <= mt * 1.06 + 1e-9
+
+  test "times never decrease, and points are about one frame apart":
+    let p = humanPointerPath(a, b, 30, 5, move)
+    for k in 1 ..< p.len:
+      check p[k].ms > p[k-1].ms
+      check p[k].ms - p[k-1].ms <= move.sampleMs + 1e-6
+
+  test "same seed reproduces the timed path exactly; another seed differs":
+    check humanPointerPath(a, b, 30, 9, click) == humanPointerPath(a, b, 30, 9, click)
+    check humanPointerPath(a, b, 30, 9, click) != humanPointerPath(a, b, 30, 10, click)
+
+  test "a long move overshoots the target, then corrects back onto it":
+    var overshot = 0
+    for seed in 1'i64 .. 40:
+      let p = humanPointerPath(a, b, 30, seed, move)
+      var peak = 0.0
+      for q in p: peak = max(peak, projectOntoAxis(a, b, point(q.x, q.y)))
+      let d = sqrt((b.x - a.x)^2 + (b.y - a.y)^2)
+      check peak <= d + move.maxOvershoot + 1e-6
+      if peak > d + 2.0: inc overshot
+    check overshot == 40
+
+  test "a short move to a wide target does not overshoot":
+    let s = point(400, 400)
+    let t = point(430, 410)
+    for seed in 1'i64 .. 20:
+      for q in humanPointerPath(s, t, 120, seed, move):
+        check projectOntoAxis(s, t, point(q.x, q.y)) <= sqrt(30.0*30.0 + 10.0*10.0) + 1e-6
+
+  test "the pointer eases in and out: slow at the start and the end, fast in the middle":
+    let p = humanPointerPath(a, b, 30, 3, pointerMotionFor(ppQuick, false))
+    proc speed(k: int): float =
+      sqrt((p[k].x - p[k-1].x)^2 + (p[k].y - p[k-1].y)^2) / (p[k].ms - p[k-1].ms)
+    var peak = 0.0
+    for k in 1 ..< p.len: peak = max(peak, speed(k))
+    check speed(1) < peak * 0.25
+    check speed(p.len - 1) < peak * 0.25
+
+  test "the path bows and wobbles, but stays near the straight line":
+    let d = sqrt((b.x - a.x)^2 + (b.y - a.y)^2)
+    var bowed = 0
+    for seed in 1'i64 .. 40:
+      var dev = 0.0
+      for q in humanPointerPath(a, b, 30, seed, move): dev = max(dev, perpOffset(a, b, q))
+      check dev <= move.curvature * d / 2 + move.jitter + move.maxOvershoot * 0.35 + 1e-6
+      if dev > 1.0: inc bowed
+    check bowed >= 30
+
+  test "a click rests on the target before the button acts; a move does not":
+    let p = humanPointerPath(a, b, 30, 4, click)
+    let m = humanPointerPath(a, b, 30, 4, move)
+    check p[^1].x == p[^2].x and p[^1].y == p[^2].y
+    check p[^1].ms - p[^2].ms >= click.dwellMs * 0.4
+    check p[^1].ms - p[^2].ms <= click.dwellMs * 2.5
+    check not (m[^1].x == m[^2].x and m[^1].y == m[^2].y)
+
+  test "a move onto where the pointer already is takes no time beyond the dwell":
+    check humanPointerPath(b, b, 30, 1, move).len == 1
+    let p = humanPointerPath(b, b, 30, 1, click)
+    check p.len == 2 and p[^1].x == b.x and p[^1].ms > 0

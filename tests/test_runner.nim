@@ -297,6 +297,37 @@ suite "the runner on the reference backend":
     check a == b
     check a != c
 
+  test "a fast run plans no pointer path; a realistic one plans a timed path to every target":
+    # A fast run is what a test suite runs: the backend puts the pointer on
+    # its target at once, and no input waits on a pacing time.
+    let tmp = getTempDir() / "dvs-fastpath-" & $getCurrentProcessId()
+    createDir(tmp)
+    defer: removeDir(tmp)
+    proc sends(mode, name: string): seq[JsonNode] =
+      let t = tmp / name
+      discard runJson(root / "conformance/scenarios/presentation-tour.yaml", "cmd:" & refapp,
+                      @["--mode", mode, "--seed", "7"], [("DVS_PROTOCOL_TRANSCRIPT", t)])
+      for line in lines(t):
+        if line.startsWith("> "):
+          let c = parseJson(line[2 .. ^1])
+          if c["call"].getStr == "send": result.add c["action"]
+    var pointer = 0
+    for a in sends("fast", "fast"):
+      check not a.hasKey("timing")
+      if a.hasKey("click") or a.hasKey("move") or a.hasKey("drag"): inc pointer
+    check pointer > 0
+    var paths = 0
+    for a in sends("realistic", "real"):
+      if a.hasKey("click"):
+        check a{"timing"}{"path"} != nil
+        let p = a["timing"]["path"]
+        var last = -1.0
+        for q in p:
+          check q[2].getFloat >= last
+          last = q[2].getFloat
+        inc paths
+    check paths > 0
+
   test "the stage channel closes before the first step, and every input is followed by settled":
     let t = getTempDir() / "dvs-order-" & $getCurrentProcessId()
     defer: removeFile(t)

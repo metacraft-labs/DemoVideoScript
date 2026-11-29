@@ -442,29 +442,49 @@ proc keyDelays(r: var Run; s: Step; n: int): seq[float] =
   var rng = newPacingRng(seed)
   for _ in 0 ..< n: result.add logNormalDelayMs(rng, kp)
 
-proc centerOf(r: var Run; instance: string): tuple[x, y: float, ok: bool] =
-  if "observe.geometry" notin r.capSet: return (0.0, 0.0, false)
+proc centerOf(r: var Run; instance: string): tuple[x, y, w, h: float, ok: bool] =
+  if "observe.geometry" notin r.capSet: return (0.0, 0.0, 0.0, 0.0, false)
   try:
     let g = geometryOf(r.b.read(instance, @["geometry"])["geometry"])
-    (g.x + g.w / 2, g.y + g.h / 2, true)
+    (g.x + g.w / 2, g.y + g.h / 2, g.w, g.h, true)
   except CatchableError:
-    (0.0, 0.0, false)
+    (0.0, 0.0, 0.0, 0.0, false)
 
-proc pointerPath(r: var Run; s: Step; instance: string): JsonNode =
+proc pointerPath(r: var Run; s: Step; instance: string; commit = false): JsonNode =
   ## In realistic and virtual runs: the paced pointer path to the target, in the
-  ## backend's own units, with the time each point is reached.
+  ## backend's own units, with the time each point is reached. On a pixel
+  ## backend the path is a hand's (`humanPointerPath`: Fitts'-law duration,
+  ## minimum-jerk speed, overshoot and correction, tremor), ending with a rest
+  ## on the target when `commit` (a click, a press, a release follows); on a
+  ## cell backend it is the evenly timed Bézier of a terminal pointer. A fast
+  ## run plans no path: the backend puts the pointer on the target at once.
   if r.opts.mode == tmFast: return nil
   let c = r.centerOf(instance)
   if not c.ok: return nil
   let src = (if r.pointer.known: point(r.pointer.x, r.pointer.y) else: point(c.x, c.y))
   let dst = point(c.x, c.y)
   r.pointer = (c.x, c.y, true)
+  let preset = presetOf(s.pace)
+  if r.hello.units != "cell":
+    var m = pointerMotionFor(preset, commit)
+    if s.pace.params.hasKey("overshoot"): m.overshoot = s.pace.params["overshoot"].getFloat
+    if s.pace.params.hasKey("curvature"): m.curvature = s.pace.params["curvature"].getFloat
+    if commit and s.pace.params.hasKey("commit-pause"):
+      m.dwellMs = s.pace.params["commit-pause"].getFloat
+    # the target's width along the approach: its extent in the direction of travel
+    let d = sqrt((dst.x - src.x) ^ 2 + (dst.y - src.y) ^ 2)
+    let width = (if d <= 1e-9: min(c.w, c.h)
+                 else: abs(dst.x - src.x) / d * c.w + abs(dst.y - src.y) / d * c.h)
+    result = newJArray()
+    for p in humanPointerPath(src, dst, width, r.nextSeed, m):
+      result.add %*[p.x, p.y, p.ms]
+    return
   var overshoot = 0.14
   if s.pace.params.hasKey("overshoot"): overshoot = s.pace.params["overshoot"].getFloat
   let dist = sqrt((dst.x - src.x) ^ 2 + (dst.y - src.y) ^ 2)
-  let n = max(2, min(40, int(dist / (if r.hello.units == "cell": 1.0 else: 25.0)) + 2))
+  let n = max(2, min(40, int(dist) + 2))
   let pts = bezierMousePath(src, dst, n, r.nextSeed, overshoot)
-  let total = max(120.0, keystrokePacingFor(presetOf(s.pace)).meanMs * 3.0)
+  let total = max(120.0, keystrokePacingFor(preset).meanMs * 3.0)
   result = newJArray()
   for k, p in pts:
     result.add %*[p.x, p.y, total * float(k) / float(max(1, n - 1))]
@@ -509,7 +529,7 @@ proc sendInputOnce(r: var Run; s: Step; sr: var StepResult): float =
     if d.len > 0: timing["keyDelaysMs"] = %d
   of stMove, stHover, stClick, stWheel:
     let id = r.resolveTarget(s.target, "target")
-    let p = r.pointerPath(s, id)
+    let p = r.pointerPath(s, id, commit = s.kind == stClick)
     if p != nil: timing["path"] = p
     if s.kind == stClick and s.modifiers != {}:
       let resolvedMods = resolveMod(Chord(modifiers: s.modifiers, key: "a"), r.platform).modifiers
@@ -525,8 +545,8 @@ proc sendInputOnce(r: var Run; s: Step; sr: var StepResult): float =
       via.add %lr.instance
     targets["via"] = via
     let toId = r.resolveTarget(s.dragTo, "to")
-    let p1 = r.pointerPath(s, fromId)
-    let p2 = r.pointerPath(s, toId)
+    let p1 = r.pointerPath(s, fromId, commit = true)
+    let p2 = r.pointerPath(s, toId, commit = true)
     if s.modifiers != {}:
       let resolvedMods = resolveMod(Chord(modifiers: s.modifiers, key: "a"), r.platform).modifiers
       var mods = newJArray()
