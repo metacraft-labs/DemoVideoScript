@@ -2,7 +2,7 @@
 ## (§4.4.2) and geometry relations (§4.4.3). This is the only implementation of
 ## each, and it runs in the runner over values a backend produced.
 
-import std/[json, math, tables, strutils]
+import std/[json, math, tables, strutils, options]
 import ./model, ./regex
 
 type
@@ -15,7 +15,42 @@ type
   ChildValues* = Table[string, seq[JsonNode]]
     ## role -> the properties of each child instance of that role, in order
 
+  ChildSource* = ref object
+    ## The children of the instance a predicate is evaluated on, fetched only
+    ## as the predicate needs them: `fetch(role, k)` reads the k-th child
+    ## (0-based) of that role, or none past the last. `count(r) > 0`, `some`,
+    ## `every` and `none` stop at the first child that decides, so a check
+    ## that a list has a line reads one line, not all of them.
+    fetch*: proc (role: string; k: int): Option[JsonNode]
+    cache: Table[string, seq[JsonNode]]
+    ended: Table[string, bool]
+
 proc evalError(msg: string): ref EvalError = newException(EvalError, msg)
+
+proc childAt*(s: ChildSource; role: string; k: int): Option[JsonNode] =
+  ## The k-th child of `role` (0-based), fetching up to it and no further.
+  if not s.cache.hasKey(role): s.cache[role] = @[]
+  while s.cache[role].len <= k and not s.ended.getOrDefault(role):
+    let v = s.fetch(role, s.cache[role].len)
+    if v.isNone: s.ended[role] = true
+    else: s.cache[role].add v.get
+  if k < s.cache[role].len: some(s.cache[role][k]) else: none(JsonNode)
+
+proc countAll(s: ChildSource; role: string): int =
+  var k = 0
+  while s.childAt(role, k).isSome: inc k
+  k
+
+proc fetched*(s: ChildSource): ChildValues =
+  ## The children read so far, by role: what an observation records.
+  for role, vals in s.cache: result[role] = vals
+
+proc sourceOf*(children: ChildValues): ChildSource =
+  ## Children already read, as a source.
+  let table = children
+  ChildSource(fetch: proc (role: string; k: int): Option[JsonNode] =
+    let vals = table.getOrDefault(role)
+    if k < vals.len: some(vals[k]) else: none(JsonNode))
 
 proc geometryOf*(j: JsonNode): Geometry =
   if j == nil or j.kind != JObject: raise evalError("no geometry was read")
@@ -141,7 +176,7 @@ proc evalRelation*(rel: Relation; a, b: Geometry; tolerance: float): bool =
 type
   Env = object
     selfProps: JsonNode
-    children: ChildValues
+    children: ChildSource
     params: Table[string, JsonNode]
     vars: Table[string, JsonNode]
 
@@ -208,29 +243,42 @@ proc evalPred(p: Pred; env: Env): JsonNode =
   of pdNot: %(not truthy(evalPred(p.operand, env)))
   of pdLit: p.lit
   of pdPath: evalPath(p, env)
-  of pdCount: %(env.children.getOrDefault(p.countRole).len)
-  of pdCmp: %compare(p.op, evalPred(p.lhs, env), evalPred(p.rhs, env))
+  of pdCount: %env.children.countAll(p.countRole)
+  of pdCmp:
+    # `count(r) <op> n`: only as many children as decide it (n + 1 at most)
+    if p.lhs.kind == pdCount and p.rhs.kind == pdLit and p.rhs.lit.kind == JInt and
+       p.op in ["==", "!=", "<", "<=", ">", ">="]:
+      let n = int(p.rhs.lit.getBiggestInt)
+      var have = 0
+      while have <= n and env.children.childAt(p.lhs.countRole, have).isSome: inc have
+      # `have` is the count when it is n or less, else n + 1 stands for "more than n"
+      return %compare(p.op, %have, p.rhs.lit)
+    %compare(p.op, evalPred(p.lhs, env), evalPred(p.rhs, env))
   of pdQuant:
-    let items = env.children.getOrDefault(p.ofRole)
-    var results: seq[bool]
-    if p.adjacent:
-      for k in 0 ..< items.len - 1:
-        var e = env
-        e.vars[p.binder] = items[k]
-        e.vars[p.binder2] = items[k + 1]
-        results.add truthy(evalPred(p.body, e))
-    else:
-      for it in items:
-        var e = env
-        e.vars[p.binder] = it
-        results.add truthy(evalPred(p.body, e))
+    # one child at a time, stopping at the first that decides
+    var k = 0
+    while true:
+      let it = env.children.childAt(p.ofRole, k)
+      if it.isNone: break
+      var e = env
+      e.vars[p.binder] = it.get
+      if p.adjacent:
+        let next = env.children.childAt(p.ofRole, k + 1)
+        if next.isNone: break
+        e.vars[p.binder2] = next.get
+      let r = truthy(evalPred(p.body, e))
+      case p.quant
+      of qEvery: (if not r: return %false)
+      of qSome: (if r: return %true)
+      of qNone: (if r: return %false)
+      inc k
     case p.quant
-    of qEvery: (for r in results: (if not r: return %false)); %true
-    of qSome: (for r in results: (if r: return %true)); %false
-    of qNone: (for r in results: (if r: return %false)); %true
+    of qEvery: %true
+    of qSome: %false
+    of qNone: %true
 
 proc evalAssertion*(decl: AssertionDecl; args: seq[Arg]; selfProps: JsonNode;
-                    children: ChildValues): bool =
+                    children: ChildSource): bool =
   var env = Env(selfProps: selfProps, children: children)
   for k, prm in decl.sig.params:
     let a = args[k]
@@ -239,8 +287,15 @@ proc evalAssertion*(decl: AssertionDecl; args: seq[Arg]; selfProps: JsonNode;
       else: %a.text
   truthy(evalPred(decl.pred, env))
 
-proc evalSyncPredicate*(pred: Pred; selfProps: JsonNode; children: ChildValues): bool =
+proc evalAssertion*(decl: AssertionDecl; args: seq[Arg]; selfProps: JsonNode;
+                    children: ChildValues): bool =
+  evalAssertion(decl, args, selfProps, sourceOf(children))
+
+proc evalSyncPredicate*(pred: Pred; selfProps: JsonNode; children: ChildSource): bool =
   truthy(evalPred(pred, Env(selfProps: selfProps, children: children)))
+
+proc evalSyncPredicate*(pred: Pred; selfProps: JsonNode; children: ChildValues): bool =
+  evalSyncPredicate(pred, selfProps, sourceOf(children))
 
 proc walkUsed(p: Pred; vars: Table[string, string]; selfOut: var seq[string];
               childOut: var Table[string, seq[string]]; params: Table[string, string]) =

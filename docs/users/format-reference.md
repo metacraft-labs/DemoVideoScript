@@ -145,7 +145,10 @@ word is a string.
 - wait: { until: { at: dialog, present: true } } # an observation
 ```
 
-A wait never passes by timing out. `settled` is always available.
+A wait never passes by timing out. Its timeout holds while a check is in flight: a
+check that returns after the deadline fails the wait as an overrun, even if it found the
+condition holding, and the failure says how long the wait and that check took. `settled`
+is always available.
 
 ### Changes outside the application
 

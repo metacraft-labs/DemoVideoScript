@@ -1,0 +1,10 @@
+scenario: 1
+name: runner/lazy-some
+pack: notes-app
+summary: An assertion that its first child decides reads that child, not all thirty.
+stage:
+  - use: seed-notes
+    with: { fixture: pinned-first.json }
+  - use: launch-app
+steps:
+  - expect: { at: note-list, assert: has-pinned }

@@ -1,73 +1,74 @@
-# dvs2 mutation results — 2026-11-28 17:19:08 +0200
+# dvs2 mutation results — 2026-11-29 06:39:22 +0200
 # kill command: just test
+# clean run 341.7s; each arm's limit 1025s; a TIMEOUT counts as killed (the clean run finished within half the limit)
 
-KILLED   R1      327.0s  the capability check moved after the stage
-           | ../dvs-fix/src/demo_video_script/runner.nim(11, 25) Warning: imported and not used: 'scenario' [UnusedImport]
+KILLED   R1      128.6s  the capability check moved after the stage
+           |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 57 with exit code 1
-KILLED   R2      194.1s  the stage channel left open
-           | ../dvs-fix/src/demo_video_script/runner.nim(11, 25) Warning: imported and not used: 'scenario' [UnusedImport]
+           | error: Recipe `test-runner` failed on line 61 with exit code 1
+KILLED   R2      158.1s  the stage channel left open
+           |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 57 with exit code 1
-KILLED   R3      222.4s  the implicit settled removed
-           | ../dvs-fix/src/demo_video_script/runner.nim(11, 25) Warning: imported and not used: 'scenario' [UnusedImport]
+           | error: Recipe `test-runner` failed on line 61 with exit code 1
+KILLED   R3      169.4s  the implicit settled removed
+           |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 57 with exit code 1
-KILLED   R4      144.2s  a matcher's verdict inverted
-           | ../dvs-fix/src/demo_video_script/runner.nim(11, 25) Warning: imported and not used: 'scenario' [UnusedImport]
+           | error: Recipe `test-runner` failed on line 61 with exit code 1
+KILLED   R4      121.7s  a matcher's verdict inverted
+           |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 57 with exit code 1
-KILLED   R5      212.3s  a geometry relation's comparison swapped
-           | ../dvs-fix/src/demo_video_script/runner.nim(11, 25) Warning: imported and not used: 'scenario' [UnusedImport]
+           | error: Recipe `test-runner` failed on line 61 with exit code 1
+KILLED   R5      142.9s  a geometry relation's comparison swapped
+           |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 57 with exit code 1
-KILLED   R6      160.4s  unsupported reported as passed
-           | ../dvs-fix/src/demo_video_script/runner.nim(11, 25) Warning: imported and not used: 'scenario' [UnusedImport]
+           | error: Recipe `test-runner` failed on line 61 with exit code 1
+KILLED   R6      136.5s  unsupported reported as passed
+           |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 57 with exit code 1
-KILLED   R7      163.8s  a wait that passes on timeout
-           | ../dvs-fix/src/demo_video_script/runner.nim(11, 25) Warning: imported and not used: 'scenario' [UnusedImport]
+           | error: Recipe `test-runner` failed on line 61 with exit code 1
+KILLED   R7      166.7s  a wait that passes on timeout
+           |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 57 with exit code 1
-KILLED   R8      190.8s  dwell enacted in fast mode
-           | ../dvs-fix/src/demo_video_script/runner.nim(11, 25) Warning: imported and not used: 'scenario' [UnusedImport]
+           | error: Recipe `test-runner` failed on line 61 with exit code 1
+KILLED   R8      139.6s  dwell enacted in fast mode
+           |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 57 with exit code 1
-KILLED   R9      198.3s  the pacing seed ignored
-           | ../dvs-fix/src/demo_video_script/runner.nim(11, 25) Warning: imported and not used: 'scenario' [UnusedImport]
+           | error: Recipe `test-runner` failed on line 61 with exit code 1
+KILLED   R9      132.1s  the pacing seed ignored
+           |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 57 with exit code 1
-KILLED   R10     226.4s  a named assertion's quantifier always true
-           | ../dvs-fix/src/demo_video_script/runner.nim(11, 25) Warning: imported and not used: 'scenario' [UnusedImport]
+           | error: Recipe `test-runner` failed on line 61 with exit code 1
+KILLED   R10      37.6s  a named assertion's quantifier always true
+           |   [OK] count compared with a number reads at most one child more than the number
+           | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_predicates'
+           | error: Recipe `test-unit` failed on line 52 with exit code 1
+KILLED   R11     178.9s  absent no longer observed
+           |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 57 with exit code 1
-KILLED   R11     276.8s  absent no longer observed
-           | ../dvs-fix/src/demo_video_script/runner.nim(11, 25) Warning: imported and not used: 'scenario' [UnusedImport]
+           | error: Recipe `test-runner` failed on line 61 with exit code 1
+KILLED   R12     141.3s  the side-effect probe of reads disabled
+           |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 57 with exit code 1
-KILLED   R12     156.7s  the side-effect probe of reads disabled
-           | ../dvs-fix/src/demo_video_script/runner.nim(11, 25) Warning: imported and not used: 'scenario' [UnusedImport]
+           | error: Recipe `test-runner` failed on line 61 with exit code 1
+KILLED   J1      145.4s  a response to another request accepted
+           |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 57 with exit code 1
-KILLED   J1      129.3s  a response to another request accepted
-           | ../dvs-fix/src/demo_video_script/runner.nim(11, 25) Warning: imported and not used: 'scenario' [UnusedImport]
+           | error: Recipe `test-runner` failed on line 61 with exit code 1
+KILLED   J2      130.1s  a backend's exit read as an empty answer
+           |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 57 with exit code 1
-KILLED   J2      119.2s  a backend's exit read as an empty answer
-           | ../dvs-fix/src/demo_video_script/jsonlines.nim(97, 9) Warning: unreachable code after 'return' statement or '{.noReturn.}' proc [UnreachableCode]
+           | error: Recipe `test-runner` failed on line 61 with exit code 1
+KILLED   J3      114.5s  a call's own limit caps the run's DVS_BACKEND_TIMEOUT_MS
+           |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 57 with exit code 1
-KILLED   J3      178.3s  a call's own limit caps the run's DVS_BACKEND_TIMEOUT_MS
-           | ../dvs-fix/src/demo_video_script/runner.nim(11, 25) Warning: imported and not used: 'scenario' [UnusedImport]
+           | error: Recipe `test-runner` failed on line 61 with exit code 1
+KILLED   A1      129.7s  the backend accepts stage calls after end-stage
+           |   [FAILED] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 57 with exit code 1
-KILLED   A1      200.9s  the backend accepts stage calls after end-stage
-           | ../dvs-fix/src/demo_video_script/runner.nim(11, 25) Warning: imported and not used: 'scenario' [UnusedImport]
-           | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 57 with exit code 1
-KILLED   N1       56.7s  a double-click timed on the handling clock, not the window system's
-           | cp conformance/app/web/index.html $BUILD_DIR/web/index.html
+           | error: Recipe `test-runner` failed on line 61 with exit code 1
+KILLED   N1       35.4s  a double-click timed on the handling clock, not the window system's
+           |   [OK] without timestamps (a terminal) the clicks are timed when they are handled
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_notes_core'
-           | error: Recipe `test-unit` failed on line 48 with exit code 1
+           | error: Recipe `test-unit` failed on line 52 with exit code 1
 
 17/17 killed, 0 survived

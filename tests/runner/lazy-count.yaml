@@ -1,0 +1,10 @@
+scenario: 1
+name: runner/lazy-count
+pack: notes-app
+summary: A count compared with zero reads one child, not thirty.
+stage:
+  - use: seed-notes
+    with: { fixture: ../../conformance/fixtures/many-notes.json }
+  - use: launch-app
+steps:
+  - wait: { until: note-list.settled-selection, timeout: 30s }

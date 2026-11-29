@@ -35,6 +35,7 @@ type
     t0: MonoTime
     without: seq[string]           ## capabilities withheld (to qualify `unsupported`)
     churning: bool                 ## the window redraws between a locate and a read
+    slowReadMs: int                ## each read takes this long (a slow surface)
     redrawPending: bool            ## churning: the next read finds its instance gone
     sendRedrawPending: bool        ## churning: the next input finds its target gone
     clockAt: string                ## set-clock: the time the application shows
@@ -501,16 +502,20 @@ proc clientOp(st: RefappState; op: string; args: JsonNode) =
   else: raise backendError(beProtocol, "unknown client op '" & op & "'")
 
 proc newRefappBackend*(defect: PlantedDefect = dfNone; without: seq[string] = @[];
-                       churning = false): Backend =
+                       churning = false; slowReadMs = 0): Backend =
   ## `churning`: not a defect. A real window can redraw between the runner's
   ## locate and its read (an element that re-lays itself out after an input, or
   ## while a build runs), and the instance it located is then gone. The
   ## churning backend answers the first read, and the first input aimed at an
   ## instance, after the launch and after every input so, as such a window
   ## can; a correct runner locates again.
+  ##
+  ## `slowReadMs`: not a defect either. Every read takes that long, as reading
+  ## a large window's whole surface does on a loaded machine; a wait whose
+  ## check is still reading at its deadline has overrun its timeout.
   let st = RefappState(defect: defect, t0: getMonoTime(), without: without,
                        churning: churning, redrawPending: churning,
-                       sendRedrawPending: churning)
+                       sendRedrawPending: churning, slowReadMs: slowReadMs)
   result = Backend()
   result.hello = proc (): Hello =
     var caps: seq[string]
@@ -550,6 +555,7 @@ proc newRefappBackend*(defect: PlantedDefect = dfNone; without: seq[string] = @[
     if st.app.keymap.hasKey(operation): some(st.app.keymap[operation]) else: none(string)
   result.locate = proc (locator: JsonNode): LocateResult = st.locateIn(locator)
   result.read = proc (instance: string; properties: seq[string]): JsonNode =
+    if st.slowReadMs > 0: sleep(st.slowReadMs)
     if st.churning and st.redrawPending:
       st.redrawPending = false
       raise backendError(beNotFound, "instance " & instance & " is gone (the window redrew)")

@@ -258,6 +258,53 @@ suite "the settle timeout":
     check code == 1
     check "did not settle within 4000 ms after the input: it was still changing" in o
 
+suite "a wait's timeout":
+  test "a wait whose check is still reading at its deadline overran, even if the check then holds":
+    # refapp-slow-read takes 400 ms for every read; the wait's condition holds
+    # from the start, and its timeout is 100 ms. The first check starts before
+    # the deadline and returns after it: that is an overrun, not a pass.
+    let wait = root / "tests/runner/wait-overrun.yaml"
+    let (o, code) = run(["run", wait, "--pack", pack, "--backend", "refapp-slow-read", "--json", "--record", "off"])
+    checkpoint o
+    check code == 1
+    check "overran its 100 ms timeout" in o
+    check "found the condition holding only after the deadline" in o
+    # the same wait, read quickly, passes: the failure is the overrun
+    check run(["run", wait, "--pack", pack, "--backend", "refapp", "--record", "off"]).code == 0
+
+suite "a check reads only the children that decide it":
+  test "some decided by the first of thirty children locates one child, not thirty":
+    # thirty notes, only the first pinned: `has-pinned` ("some note: note.pinned
+    # == true") holds at the first child. The transcript of the JSON-lines
+    # backend counts the runner's child locates.
+    let t = getTempDir() / ("dvs-lazy-" & $getCurrentProcessId())
+    defer: removeFile(t)
+    let (o, code) = run(["run", root / "tests/runner/lazy-some.yaml", "--pack", pack,
+                         "--backend", "cmd:" & refapp, "--record", "off"], [("DVS_PROTOCOL_TRANSCRIPT", t)])
+    checkpoint o
+    check code == 0
+    var childLocates = 0
+    for line in lines(t):
+      if line.startsWith("> ") and "\"call\":\"locate\"" in line and "\"text\":\"child\"" in line:
+        inc childLocates
+    checkpoint $childLocates & " child locates"
+    check childLocates == 1
+
+  test "a count compared with zero locates one child, not thirty":
+    # `settled-selection` is "count(note) >= 0", over thirty notes
+    let t = getTempDir() / ("dvs-lazy-count-" & $getCurrentProcessId())
+    defer: removeFile(t)
+    let (o, code) = run(["run", root / "tests/runner/lazy-count.yaml", "--pack", pack,
+                         "--backend", "cmd:" & refapp, "--record", "off"], [("DVS_PROTOCOL_TRANSCRIPT", t)])
+    checkpoint o
+    check code == 0
+    var childLocates = 0
+    for line in lines(t):
+      if line.startsWith("> ") and "\"call\":\"locate\"" in line and "\"text\":\"child\"" in line:
+        inc childLocates
+    checkpoint $childLocates & " child locates"
+    check childLocates == 1
+
 suite "the stage timeout":
   # The one stand-in: tests/support/broken_backend.nim `slow-stage`, a real
   # process on the real protocol whose stage takes 1.5 s and then works, so

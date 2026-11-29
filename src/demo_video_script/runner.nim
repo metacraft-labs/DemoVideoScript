@@ -289,18 +289,18 @@ proc readProps(r: var Run; instance: string; props: seq[string]): JsonNode =
   for p in props:
     if not result.hasKey(p): fail("the backend did not read '" & p & "'")
 
-proc childValues(r: var Run; instance: string; need: Table[string, seq[string]]): ChildValues =
-  for role, props in need:
-    var vals: seq[JsonNode]
-    var k = 1
-    while true:
-      let seg = %*{"role": role, "keys": {}, "ordinal": k}
-      let lr = r.b.locate(%*{"text": "child", "parent": instance, "segments": [seg]})
-      if lr.outcome != loOne: break
-      vals.add (if props.len == 0: newJObject() else: r.readProps(lr.instance, props))
-      inc k
-      if k > 10_000: fail("more than 10000 children of role " & role)
-    result[role] = vals
+proc childSource(r: var Run; instance: string; need: Table[string, seq[string]]): ChildSource =
+  ## The instance's children, located and read one at a time as the predicate
+  ## asks for them (eval.nim's ChildSource): a predicate that a child decides
+  ## locates and reads that child, not all of them.
+  let rp = addr r
+  ChildSource(fetch: proc (role: string; k: int): Option[JsonNode] =
+    if k >= 10_000: fail("more than 10000 children of role " & role)
+    let seg = %*{"role": role, "keys": {}, "ordinal": k + 1}
+    let lr = rp[].b.locate(%*{"text": "child", "parent": instance, "segments": [seg]})
+    if lr.outcome != loOne: return none(JsonNode)
+    let props = need.getOrDefault(role)
+    some(if props.len == 0: newJObject() else: rp[].readProps(lr.instance, props)))
 
 # --- observations ----------------------------------------------------------------------
 
@@ -357,11 +357,13 @@ proc checkObservationOnce(r: var Run; o: Observation; observed: var JsonNode): s
     for k, prm in decl.sig.params: params[prm] = inv.args[k].text
     propertiesUsed(decl.pred, selfNeed, childNeed, params)
     let selfVals = (if selfNeed.len > 0: r.readProps(lr.instance, selfNeed) else: newJObject())
-    let kids = r.childValues(lr.instance, childNeed)
+    let kids = r.childSource(lr.instance, childNeed)
+    let holds = evalAssertion(decl, inv.args, selfVals, kids)
+    # the children the assertion read to decide, not every child
     var kidsJson = newJObject()
-    for role2, vals in kids: kidsJson[role2] = %vals
+    for role2, vals in kids.fetched: kidsJson[role2] = %vals
     observed["assert:" & $inv] = %*{"self": selfVals, "children": kidsJson}
-    if not evalAssertion(decl, inv.args, selfVals, kids):
+    if not holds:
       return "'" & $o.target.at & "' does not satisfy " & $inv & " (" & decl.text & ")"
   ""
 
@@ -548,9 +550,23 @@ proc settle(r: var Run; s: Step) =
            " ms after the input" & (if o.reason.len > 0: " (the settle cap): " & o.reason
                                     else: ": it was still changing (the settle cap)"))
 
+proc overran(r: var Run; timeout: int; waitStart, checkStart: float; found: string) {.noreturn.} =
+  ## A wait's timeout holds even while a check is in flight: a check that
+  ## returns after the deadline fails the wait, whatever it found, and says so,
+  ## with how long the wait and that one check really took. (Testing the
+  ## deadline only between checks let a slow surface stretch a 60 s wait to
+  ## over two minutes, unseen.) `found` is "" when the check found the
+  ## condition holding, else what it saw.
+  fail("the wait overran its " & $timeout & " ms timeout: it took " &
+       $int(r.ms - waitStart) & " ms, the last check (started before the deadline) " &
+       $int(r.ms - checkStart) & " ms, and it " &
+       (if found == "": "found the condition holding only after the deadline"
+        else: "the condition never held: " & found))
+
 proc waitStep(r: var Run; s: Step; observed: var JsonNode) =
   let timeout = (if s.timeout >= 0: int(s.timeout) else: r.opts.timeoutMs)
-  let deadline = r.ms + float(timeout)
+  let waitStart = r.ms
+  let deadline = waitStart + float(timeout)
   if not s.untilIsObservation:
     let name = s.untilName
     let dot = name.find('.')
@@ -560,6 +576,8 @@ proc waitStep(r: var Run; s: Step; observed: var JsonNode) =
       let decl = r.pack.roles[role].sync.getOrDefault(name[dot + 1 .. ^1])
       if decl.pred != nil:
         while true:
+          let checkStart = r.ms
+          var held = false
           let lr = r.b.locate(locatorJson(parseLocator(role)))
           if lr.outcome == loOne:
             var selfNeed: seq[string]
@@ -567,22 +585,28 @@ proc waitStep(r: var Run; s: Step; observed: var JsonNode) =
             propertiesUsed(decl.pred, selfNeed, childNeed)
             try:
               let selfVals = (if selfNeed.len > 0: r.readProps(lr.instance, selfNeed) else: newJObject())
-              if evalSyncPredicate(decl.pred, selfVals, r.childValues(lr.instance, childNeed)): return
+              held = evalSyncPredicate(decl.pred, selfVals, r.childSource(lr.instance, childNeed))
             except BackendError as e:
               # the window redrew between the locate and the read: not yet
               if e.kind != beNotFound: raise
-          if r.ms > deadline: fail("'" & name & "' did not hold within " & $timeout & " ms")
+          if r.ms > deadline:
+            r.overran(timeout, waitStart, checkStart,
+                      (if held: "" else: "'" & name & "' did not hold"))
+          if held: return
           sleep(25)
+          if r.ms > deadline: fail("'" & name & "' did not hold within " & $timeout & " ms")
     if not r.b.await(name, "", timeout):
       fail("'" & name & "' did not happen within " & $timeout & " ms (a wait never passes by timing out)")
     return
   var last = ""
   while true:
+    let checkStart = r.ms
     last = r.checkObservation(s.observation, observed)
+    if r.ms > deadline: r.overran(timeout, waitStart, checkStart, last)
     if last == "": return
+    sleep(25)
     if r.ms > deadline:
       fail("waited " & $timeout & " ms; the condition never held: " & last)
-    sleep(25)
 
 # --- the run ----------------------------------------------------------------------------
 

@@ -20,6 +20,7 @@ REC = "src/demo_video_script/recordings.nim"
 CLI = "src/demo_video_script/cli.nim"
 R = "src/demo_video_script/runner.nim"
 J = "src/demo_video_script/jsonlines.nim"
+E = "src/demo_video_script/eval.nim"
 
 ARMS = [
     Arm("C1", REC, "    if k < policy.runs: continue", "    if k < policy.runs - 1: continue",
@@ -69,6 +70,14 @@ ARMS = [
         "the backend's reading of a settle dropped by the JSON-lines client"),
     Arm("C21", R, '" ms after the input" & (if o.reason.len > 0:', '" ms after the input" & (if false:',
         "the settle cap's message ignoring what the backend last saw"),
+    Arm("C22", R, "    if r.ms > deadline: r.overran(timeout, waitStart, checkStart, last)\n", "",
+        "a check still in flight at a wait's deadline passing the wait (the overrun ignored)"),
+    Arm("C23", E, "    # one child at a time, stopping at the first that decides\n",
+        "    discard env.children.countAll(p.ofRole)\n",
+        "a quantifier reading every child before it decides (some/every/none not lazy)"),
+    Arm("C24", E, "      while have <= n and env.children.childAt(p.lhs.countRole, have).isSome: inc have\n",
+        "      have = min(env.children.countAll(p.lhs.countRole), n + 1)\n",
+        "a count compared with a number reading every child"),
 ]
 
 if __name__ == "__main__":

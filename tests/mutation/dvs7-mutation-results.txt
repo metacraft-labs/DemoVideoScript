@@ -1,89 +1,102 @@
-# dvs7 mutation results — 2026-11-28 16:48:44 +0200
+# dvs7 mutation results — 2026-11-29 07:17:53 +0200
 # kill command: just build test-recordings
+# clean run 101.8s; each arm's limit 305s; a TIMEOUT counts as killed (the clean run finished within half the limit)
 
-KILLED   C1      137.1s  retention keeping one run too few
-           | DVS_BIN_DIR=$BUILD_DIR/bin nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_recordings -o:$BUILD_DIR/t
+KILLED   C1       55.2s  retention keeping one run too few
+           |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 63 with exit code 1
-KILLED   C2       69.5s  retention deleting a failure younger than the horizon
-           | DVS_BIN_DIR=$BUILD_DIR/bin nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_recordings -o:$BUILD_DIR/t
+           | error: Recipe `test-recordings` failed on line 67 with exit code 1
+KILLED   C2       57.1s  retention deleting a failure younger than the horizon
+           |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 63 with exit code 1
-KILLED   C3       87.2s  a recording written outside the build directory
-           | DVS_BIN_DIR=$BUILD_DIR/bin nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_recordings -o:$BUILD_DIR/t
+           | error: Recipe `test-recordings` failed on line 67 with exit code 1
+KILLED   C3       61.6s  a recording written outside the build directory
+           |   [FAILED] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 63 with exit code 1
-KILLED   C4       73.1s  a recording allowed into a shared state directory
-           | DVS_BIN_DIR=$BUILD_DIR/bin nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_recordings -o:$BUILD_DIR/t
+           | error: Recipe `test-recordings` failed on line 67 with exit code 1
+KILLED   C4       61.0s  a recording allowed into a shared state directory
+           |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 63 with exit code 1
-KILLED   C5       85.5s  a volatile region ignored
-           | DVS_BIN_DIR=$BUILD_DIR/bin nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_recordings -o:$BUILD_DIR/t
+           | error: Recipe `test-recordings` failed on line 67 with exit code 1
+KILLED   C5       73.3s  a volatile region ignored
+           |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 63 with exit code 1
-KILLED   C6       98.3s  a declared volatile region not masked
-           | DVS_BIN_DIR=$BUILD_DIR/bin nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_recordings -o:$BUILD_DIR/t
+           | error: Recipe `test-recordings` failed on line 67 with exit code 1
+KILLED   C6       67.2s  a declared volatile region not masked
+           |   [FAILED] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 63 with exit code 1
-KILLED   C7       91.5s  the machine's time in a deterministic timeline
-           | DVS_BIN_DIR=$BUILD_DIR/bin nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_recordings -o:$BUILD_DIR/t
+           | error: Recipe `test-recordings` failed on line 67 with exit code 1
+KILLED   C7       66.6s  the machine's time in a deterministic timeline
+           |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 63 with exit code 1
-KILLED   C8       76.6s  a citation resolved without its capture name
-           | DVS_BIN_DIR=$BUILD_DIR/bin nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_recordings -o:$BUILD_DIR/t
+           | error: Recipe `test-recordings` failed on line 67 with exit code 1
+KILLED   C8       72.1s  a citation resolved without its capture name
+           |   [FAILED] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 63 with exit code 1
-KILLED   C9       62.6s  a lane passing an unexpected unsupported
-           | DVS_BIN_DIR=$BUILD_DIR/bin nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_recordings -o:$BUILD_DIR/t
+           | error: Recipe `test-recordings` failed on line 67 with exit code 1
+KILLED   C9       68.5s  a lane passing an unexpected unsupported
+           |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 63 with exit code 1
-KILLED   C10      72.0s  a failure bundle without the backend's log
-           | DVS_BIN_DIR=$BUILD_DIR/bin nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_recordings -o:$BUILD_DIR/t
+           | error: Recipe `test-recordings` failed on line 67 with exit code 1
+KILLED   C10      72.3s  a failure bundle without the backend's log
+           |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 63 with exit code 1
-KILLED   C11      74.5s  a passing run's captures deleted with its recording
-           | DVS_BIN_DIR=$BUILD_DIR/bin nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_recordings -o:$BUILD_DIR/t
+           | error: Recipe `test-recordings` failed on line 67 with exit code 1
+KILLED   C11      71.1s  a passing run's captures deleted with its recording
+           |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 63 with exit code 1
-KILLED   C12      85.2s  a passing run's recording kept beside its captures
-           | DVS_BIN_DIR=$BUILD_DIR/bin nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_recordings -o:$BUILD_DIR/t
+           | error: Recipe `test-recordings` failed on line 67 with exit code 1
+KILLED   C12      77.1s  a passing run's recording kept beside its captures
+           |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 63 with exit code 1
-KILLED   C13      73.6s  a stage call's limit ignored
-           | DVS_BIN_DIR=$BUILD_DIR/bin nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_recordings -o:$BUILD_DIR/t
+           | error: Recipe `test-recordings` failed on line 67 with exit code 1
+KILLED   C13      75.5s  a stage call's limit ignored
+           |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 63 with exit code 1
-KILLED   C14      68.4s  the stage not given its time limit
-           | DVS_BIN_DIR=$BUILD_DIR/bin nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_recordings -o:$BUILD_DIR/t
+           | error: Recipe `test-recordings` failed on line 67 with exit code 1
+KILLED   C14      73.0s  the stage not given its time limit
+           |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 63 with exit code 1
-KILLED   C15      75.2s  a lane's stage-timeout ignored
-           | DVS_BIN_DIR=$BUILD_DIR/bin nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_recordings -o:$BUILD_DIR/t
+           | error: Recipe `test-recordings` failed on line 67 with exit code 1
+KILLED   C15      76.7s  a lane's stage-timeout ignored
+           |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 63 with exit code 1
-KILLED   C16      70.8s  reported progress ignored: the settle fails at the settle timeout, as the fixed bound did
-           | DVS_BIN_DIR=$BUILD_DIR/bin nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_recordings -o:$BUILD_DIR/t
+           | error: Recipe `test-recordings` failed on line 67 with exit code 1
+KILLED   C16      73.1s  reported progress ignored: the settle fails at the settle timeout, as the fixed bound did
+           |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 63 with exit code 1
-KILLED   C17     135.4s  no settle cap: an application still changing is waited on without end
-           | DVS_BIN_DIR=$BUILD_DIR/bin nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_recordings -o:$BUILD_DIR/t
+           | error: Recipe `test-recordings` failed on line 67 with exit code 1
+KILLED   C17     139.7s  no settle cap: an application still changing is waited on without end
+           |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 63 with exit code 1
-KILLED   C18      97.7s  a backend's reported progress dropped by the JSON-lines client
-           | DVS_BIN_DIR=$BUILD_DIR/bin nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_recordings -o:$BUILD_DIR/t
+           | error: Recipe `test-recordings` failed on line 67 with exit code 1
+KILLED   C18      78.7s  a backend's reported progress dropped by the JSON-lines client
+           |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 63 with exit code 1
-KILLED   C19     119.9s  a lane's settle-cap ignored
-           | DVS_BIN_DIR=$BUILD_DIR/bin nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_recordings -o:$BUILD_DIR/t
+           | error: Recipe `test-recordings` failed on line 67 with exit code 1
+KILLED   C19      67.0s  a lane's settle-cap ignored
+           |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 63 with exit code 1
-KILLED   C20      63.6s  the backend's reading of a settle dropped by the JSON-lines client
-           | DVS_BIN_DIR=$BUILD_DIR/bin nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_recordings -o:$BUILD_DIR/t
+           | error: Recipe `test-recordings` failed on line 67 with exit code 1
+KILLED   C20      63.9s  the backend's reading of a settle dropped by the JSON-lines client
+           |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 63 with exit code 1
-KILLED   C21      81.5s  the settle cap's message ignoring what the backend last saw
-           | DVS_BIN_DIR=$BUILD_DIR/bin nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_recordings -o:$BUILD_DIR/t
+           | error: Recipe `test-recordings` failed on line 67 with exit code 1
+KILLED   C21      77.5s  the settle cap's message ignoring what the backend last saw
+           |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 63 with exit code 1
+           | error: Recipe `test-recordings` failed on line 67 with exit code 1
+KILLED   C22      77.3s  a check still in flight at a wait's deadline passing the wait (the overrun ignored)
+           |   [OK] a citation resolves to the capture the named step produced
+           | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
+           | error: Recipe `test-recordings` failed on line 67 with exit code 1
+KILLED   C23      81.1s  a quantifier reading every child before it decides (some/every/none not lazy)
+           |   [OK] a citation resolves to the capture the named step produced
+           | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
+           | error: Recipe `test-recordings` failed on line 67 with exit code 1
+KILLED   C24      84.8s  a count compared with a number reading every child
+           |   [OK] a citation resolves to the capture the named step produced
+           | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
+           | error: Recipe `test-recordings` failed on line 67 with exit code 1
 
-21/21 killed, 0 survived
+24/24 killed, 0 survived
