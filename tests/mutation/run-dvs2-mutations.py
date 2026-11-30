@@ -78,6 +78,8 @@ ARMS = [
         "a backend's children call ignored: a predicate locates and reads each child"),
     Arm("K2", SU, "    if c.role != role: continue\n", "",
         "a children read that takes children of every role"),
+    Arm("N2", N, "            if final == 'M':\n", "            if true:\n",
+        "a wheel notch's release taken as a second notch"),
     Arm("W1", R, '    if last == "": return\n    if notches >= limit:', "    if notches >= limit:",
         "wheel until does not stop when its observation holds: it turns on to the limit"),
     Arm("W2", R, "    if notches >= limit:", "    if notches > limit:",

@@ -49,3 +49,17 @@ suite "a double-click":
     other.click(addr handled, 20_000, 0)
     other.click(addr handled, 20_700, 0)
     check not other.dialogOpen
+
+suite "the terminal's wheel":
+  test "a wheel notch is its press, and a release reported for it is not a second notch":
+    var buf = "\e[<65;10;5M"
+    let press = decodeTerminalInput(buf)
+    check press.len == 1
+    check press[0].kind == evWheel and not press[0].wheelUp
+    # a client that reports the notch as a click, press and release
+    buf = "\e[<65;10;5M\e[<65;10;5m"
+    let both = decodeTerminalInput(buf)
+    var wheels = 0
+    for e in both:
+      if e.kind == evWheel: inc wheels
+    check wheels == 1

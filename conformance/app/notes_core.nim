@@ -727,8 +727,11 @@ proc decodeTerminalInput*(buf: var string): seq[InputEvent] =
           let mods = sgrMods(code)
           let base = code and not (4 or 8 or 16)
           if (base and 64) != 0:
-            result.add InputEvent(kind: evWheel, row: row, col: col, mods: mods,
-                                  wheelUp: (base and 1) == 0)
+            # a wheel notch is a press; a terminal reports no release for it,
+            # and a release that arrives anyway is not a second notch
+            if final == 'M':
+              result.add InputEvent(kind: evWheel, row: row, col: col, mods: mods,
+                                    wheelUp: (base and 1) == 0)
           elif (base and 32) != 0:
             let b = base and 3
             result.add InputEvent(kind: evMove, row: row, col: col, mods: mods, button: btnOf(b))
