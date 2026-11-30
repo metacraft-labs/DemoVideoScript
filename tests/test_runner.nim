@@ -365,6 +365,38 @@ suite "the runner on the reference backend":
         inc paths
     check paths > 0
 
+  test "the next pointer path starts where the backend says the last action landed":
+    # The runner plans a path from where the pointer is. A click at an anchor
+    # (a note's handle, at its left edge) lands away from the note's centre;
+    # the backend says where (`delivered`), and the next path starts there,
+    # not at the centre the runner aimed for.
+    let t = getTempDir() / "dvs-landed-" & $getCurrentProcessId()
+    defer: removeFile(t)
+    let r = runJson(root / "tests/runner/click-at-anchor-then-click.yaml", "cmd:" & refapp,
+                    @["--mode", "realistic", "--seed", "3"], [("DVS_PROTOCOL_TRANSCRIPT", t)])
+    check r["outcome"].getStr == "passed"
+    var sends: seq[JsonNode]
+    var answers: seq[JsonNode]
+    var pendingSend = -1
+    for line in lines(t):
+      if line.startsWith("> "):
+        let c = parseJson(line[2 .. ^1])
+        if c["call"].getStr == "send":
+          sends.add c["action"]
+          pendingSend = c["id"].getInt
+      elif line.startsWith("< ") and pendingSend >= 0:
+        let a = parseJson(line[2 .. ^1])
+        if a{"id"}.getInt == pendingSend:
+          answers.add a
+          pendingSend = -1
+    check sends.len == 2 and answers.len == 2
+    let landed = answers[0]{"delivered"}{"pointer"}[0]
+    let next = sends[1]{"timing"}{"path"}
+    check next != nil and next.len >= 2
+    checkpoint "landed at " & $landed & ", next path starts at " & $next[0]
+    check abs(next[0][0].getFloat - landed["x"].getFloat) < 1e-6
+    check abs(next[0][1].getFloat - landed["y"].getFloat) < 1e-6
+
   test "the stage channel closes before the first step, and every input is followed by settled":
     let t = getTempDir() / "dvs-order-" & $getCurrentProcessId()
     defer: removeFile(t)

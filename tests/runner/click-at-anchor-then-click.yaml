@@ -1,0 +1,13 @@
+scenario: 1
+name: notes/click-at-anchor-then-click
+pack: notes-app
+summary: A click at a note's handle, then a click on another note. The second pointer path starts at the handle, where the first click landed, not at the first note's centre.
+
+stage:
+  - use: seed-notes
+    with: { fixture: ../../conformance/fixtures/three-notes.json }
+  - use: launch-app
+
+steps:
+  - click: { at: 'note-list/note[title="Recipes"]', anchor: handle }
+  - click: 'note-list/note[title="Taxes"]'

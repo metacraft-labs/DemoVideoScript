@@ -613,8 +613,14 @@ proc sendInputOnce(r: var Run; s: Step; sr: var StepResult): float =
   r.b.send(action)
   # what was sent, for an input overlay: in the scenario's terms, placed where
   # the backend says it landed
-  sr.inputs = stepInputs(s, chords, keyDelays, approach, path, mods,
-                         (if r.b.delivered == nil: nil else: r.b.delivered()))
+  let delivered = (if r.b.delivered == nil: nil else: r.b.delivered())
+  sr.inputs = stepInputs(s, chords, keyDelays, approach, path, mods, delivered)
+  # the next path starts where the pointer really is: where the backend says
+  # this step's last pointer action landed (an anchor inside the target)
+  if delivered != nil and delivered.kind == JObject:
+    let ps = delivered{"pointer"}.getElems
+    if ps.len > 0 and ps[^1]{"x"} != nil and ps[^1]{"y"} != nil:
+      r.pointer = (ps[^1]["x"].getFloat, ps[^1]["y"].getFloat, true)
   var pacing = 0.0
   if timing.hasKey("keyDelaysMs"):
     for d in timing["keyDelaysMs"]: pacing += d.getFloat

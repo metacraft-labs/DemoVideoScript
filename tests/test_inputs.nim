@@ -87,6 +87,8 @@ suite "a step's inputs":
     check ev[1]["x"].getFloat == 85             # half way: half the bend
     check ev[2]["x"].getFloat == 70             # on the handle
     check ev[3]["action"].getStr == "press" and ev[3]["x"].getFloat == 70
+    # the drag's path starts where the press landed, not at its centre
+    check ev[4]["drag"].getBool and ev[4]["x"].getFloat == 70
     check ev[^1]["action"].getStr == "release" and ev[^1]["x"].getFloat == 200
 
   test "a click's path ends where the backend delivered the click":

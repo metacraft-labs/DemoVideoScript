@@ -51,20 +51,24 @@ proc at(e: JsonNode; x, y: float): JsonNode =
   e
 
 proc pathMoves(path: JsonNode; offset: float; drag: bool; into: JsonNode;
-               bend: tuple[x, y: float] = (0.0, 0.0)) =
+               bend: tuple[x, y: float] = (0.0, 0.0);
+               bendStart: tuple[x, y: float] = (0.0, 0.0)) =
   ## A paced pointer path ([x, y, ms] points) as moves. `bend` is how far
   ## the action the path leads to landed from the path's end (an anchor the
-  ## backend resolved inside the target): each point moves by it in
-  ## proportion to the time it is reached, as the backend bends the path it
-  ## delivers, so the moves end where the action landed.
+  ## backend resolved inside the target), and `bendStart` how far the
+  ## pointer really was from the path's start (a drag's path starts where
+  ## its press landed): each point moves by the two in proportion to the
+  ## time it is reached, as the backend bends the path it delivers, so the
+  ## moves start where the pointer was and end where the action landed.
   if path == nil or path.kind != JArray: return
   let total = (if path.len > 0 and path[^1].kind == JArray and path[^1].len >= 3:
                  path[^1][2].getFloat else: 0.0)
   for p in path:
     if p.kind != JArray or p.len < 3: continue
     let f = (if total > 0: p[2].getFloat / total else: 1.0)
-    let e = pointerEvent("move", offset + p[2].getFloat).at(p[0].getFloat + bend.x * f,
-                                                             p[1].getFloat + bend.y * f)
+    let e = pointerEvent("move", offset + p[2].getFloat).at(
+      p[0].getFloat + bendStart.x * (1 - f) + bend.x * f,
+      p[1].getFloat + bendStart.y * (1 - f) + bend.y * f)
     if drag: e["drag"] = %true
     into.add e
 
@@ -166,7 +170,12 @@ proc stepInputs*(s: Step; chords: seq[Chord]; keyDelaysMs: seq[float];
     press["button"] = %($s.button)
     if resolvedMods != {}: press["modifiers"] = modifierNames(resolvedMods)
     result.add press.place(delivered, "press", 0, pathEnd(approach))
-    pathMoves(path, t0, true, result, bendTo(path, delivered, "release", 0))
+    var fromPress = (0.0, 0.0)
+    if path != nil and path.kind == JArray and path.len > 0 and path[0].len >= 2:
+      let d = deliveredPointer(delivered, "press", 0)
+      if d != nil: fromPress = (d["x"].getFloat - path[0][0].getFloat,
+                                d["y"].getFloat - path[0][1].getFloat)
+    pathMoves(path, t0, true, result, bendTo(path, delivered, "release", 0), fromPress)
     let release = pointerEvent("release", t0 + pathMs(path))
     release["button"] = %($s.button)
     result.add release.place(delivered, "release", 0, pathEnd(path))
