@@ -450,34 +450,56 @@ proc centerOf(r: var Run; instance: string): tuple[x, y, w, h: float, ok: bool] 
   except CatchableError:
     (0.0, 0.0, 0.0, 0.0, false)
 
-proc pointerPath(r: var Run; s: Step; instance: string; commit = false): JsonNode =
+proc pointerPath(r: var Run; s: Step; instance: string; commit = false;
+                 via: seq[string] = @[]): JsonNode =
   ## In realistic and virtual runs: the paced pointer path to the target, in the
   ## backend's own units, with the time each point is reached. On a pixel
   ## backend the path is a hand's (`humanPointerPath`: Fitts'-law duration,
-  ## minimum-jerk speed, overshoot and correction, tremor), ending with a rest
-  ## on the target when `commit` (a click, a press, a release follows); on a
+  ## minimum-jerk speed, overshoot and correction, tremor), passing over the
+  ## `via` instances in order (a drag's waypoints) and ending with a rest on
+  ## the target when `commit` (a click, a press, a release follows); on a
   ## cell backend it is the evenly timed Bézier of a terminal pointer. A fast
   ## run plans no path: the backend puts the pointer on the target at once.
+  ## Nor does a pixel run plan one before it knows where the pointer is (its
+  ## first pointer action): a path from nowhere would be a slide from the
+  ## target's centre, so the backend puts the pointer there, and every later
+  ## move is a path.
   if r.opts.mode == tmFast: return nil
   let c = r.centerOf(instance)
   if not c.ok: return nil
-  let src = (if r.pointer.known: point(r.pointer.x, r.pointer.y) else: point(c.x, c.y))
+  let known = r.pointer.known
+  let src = (if known: point(r.pointer.x, r.pointer.y) else: point(c.x, c.y))
   let dst = point(c.x, c.y)
   r.pointer = (c.x, c.y, true)
   let preset = presetOf(s.pace)
   if r.hello.units != "cell":
-    var m = pointerMotionFor(preset, commit)
-    if s.pace.params.hasKey("overshoot"): m.overshoot = s.pace.params["overshoot"].getFloat
-    if s.pace.params.hasKey("curvature"): m.curvature = s.pace.params["curvature"].getFloat
-    if commit and s.pace.params.hasKey("commit-pause"):
-      m.dwellMs = s.pace.params["commit-pause"].getFloat
-    # the target's width along the approach: its extent in the direction of travel
-    let d = sqrt((dst.x - src.x) ^ 2 + (dst.y - src.y) ^ 2)
-    let width = (if d <= 1e-9: min(c.w, c.h)
-                 else: abs(dst.x - src.x) / d * c.w + abs(dst.y - src.y) / d * c.h)
+    if not known: return nil
+    # the legs: over each waypoint in turn, then onto the target
+    var stops: seq[tuple[p: Point, w, h: float]]
+    for v in via:
+      let cv = r.centerOf(v)
+      if cv.ok: stops.add (point(cv.x, cv.y), cv.w, cv.h)
+    stops.add (dst, c.w, c.h)
     result = newJArray()
-    for p in humanPointerPath(src, dst, width, r.nextSeed, m):
-      result.add %*[p.x, p.y, p.ms]
+    result.add %*[src.x, src.y, 0.0]
+    var a = src
+    var t0 = 0.0
+    for k, stop in stops:
+      let last = k == stops.high
+      var m = pointerMotionFor(preset, commit and last)
+      if s.pace.params.hasKey("overshoot"): m.overshoot = s.pace.params["overshoot"].getFloat
+      if s.pace.params.hasKey("curvature"): m.curvature = s.pace.params["curvature"].getFloat
+      if commit and last and s.pace.params.hasKey("commit-pause"):
+        m.dwellMs = s.pace.params["commit-pause"].getFloat
+      if not last: m.overshoot = 0.0     # a waypoint is passed over, not aimed at
+      # the target's width along the approach: its extent in the direction of travel
+      let d = sqrt((stop.p.x - a.x) ^ 2 + (stop.p.y - a.y) ^ 2)
+      let width = (if d <= 1e-9: min(stop.w, stop.h)
+                   else: abs(stop.p.x - a.x) / d * stop.w + abs(stop.p.y - a.y) / d * stop.h)
+      let leg = humanPointerPath(a, stop.p, width, r.nextSeed, m)
+      for q in leg[1 .. ^1]: result.add %*[q.x, q.y, t0 + q.ms]
+      t0 += leg[^1].ms
+      a = stop.p
     return
   var overshoot = 0.14
   if s.pace.params.hasKey("overshoot"): overshoot = s.pace.params["overshoot"].getFloat
@@ -546,7 +568,9 @@ proc sendInputOnce(r: var Run; s: Step; sr: var StepResult): float =
     targets["via"] = via
     let toId = r.resolveTarget(s.dragTo, "to")
     let p1 = r.pointerPath(s, fromId, commit = true)
-    let p2 = r.pointerPath(s, toId, commit = true)
+    var viaIds: seq[string]
+    for v in via: viaIds.add v.getStr
+    let p2 = r.pointerPath(s, toId, commit = true, via = viaIds)
     if s.modifiers != {}:
       let resolvedMods = resolveMod(Chord(modifiers: s.modifiers, key: "a"), r.platform).modifiers
       var mods = newJArray()
