@@ -1,80 +1,80 @@
-# dvs2 mutation results — 2026-11-29 23:18:44 +0200
+# dvs2 mutation results — 2026-11-30 13:53:53 +0200
 # kill command: just test
-# clean run 533.2s; each arm's limit 1600s; a TIMEOUT counts as killed (the clean run finished within half the limit)
+# clean run 391.5s; each arm's limit 1174s; a TIMEOUT counts as killed (the clean run finished within half the limit)
 
-KILLED   R1      155.7s  the capability check moved after the stage
+KILLED   R1      134.2s  the capability check moved after the stage
            |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
            | error: Recipe `test-runner` failed on line 61 with exit code 1
-KILLED   R2      148.4s  the stage channel left open
+KILLED   R2      137.1s  the stage channel left open
            |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
            | error: Recipe `test-runner` failed on line 61 with exit code 1
-KILLED   R3      164.7s  the implicit settled removed
+KILLED   R3      145.6s  the implicit settled removed
            |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
            | error: Recipe `test-runner` failed on line 61 with exit code 1
-KILLED   R4      183.9s  a matcher's verdict inverted
+KILLED   R4      143.6s  a matcher's verdict inverted
            |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
            | error: Recipe `test-runner` failed on line 61 with exit code 1
-KILLED   R5      187.0s  a geometry relation's comparison swapped
+KILLED   R5      153.9s  a geometry relation's comparison swapped
            |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
            | error: Recipe `test-runner` failed on line 61 with exit code 1
-KILLED   R6      179.5s  unsupported reported as passed
+KILLED   R6      154.1s  unsupported reported as passed
            |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
            | error: Recipe `test-runner` failed on line 61 with exit code 1
-KILLED   R7      191.9s  a wait that passes on timeout
+KILLED   R7      182.4s  a wait that passes on timeout
            |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
            | error: Recipe `test-runner` failed on line 61 with exit code 1
-KILLED   R8      216.8s  dwell enacted in fast mode
+KILLED   R8      213.3s  dwell enacted in fast mode
            |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
            | error: Recipe `test-runner` failed on line 61 with exit code 1
-KILLED   R9      201.7s  the pacing seed ignored
+KILLED   R9      216.4s  the pacing seed ignored
            |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
            | error: Recipe `test-runner` failed on line 61 with exit code 1
-KILLED   R10      65.1s  a named assertion's quantifier always true
+KILLED   R10      68.0s  a named assertion's quantifier always true
            |   [OK] count compared with a number reads at most one child more than the number
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_predicates'
            | error: Recipe `test-unit` failed on line 52 with exit code 1
-KILLED   R11     218.7s  absent no longer observed
+KILLED   R11     346.9s  absent no longer observed
            |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
            | error: Recipe `test-runner` failed on line 61 with exit code 1
-KILLED   R12     185.4s  the side-effect probe of reads disabled
+KILLED   R12     173.9s  the side-effect probe of reads disabled
            |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
            | error: Recipe `test-runner` failed on line 61 with exit code 1
-KILLED   J1      199.1s  a response to another request accepted
+KILLED   J1      216.7s  a response to another request accepted
            |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
            | error: Recipe `test-runner` failed on line 61 with exit code 1
-KILLED   J2      178.2s  a backend's exit read as an empty answer
+KILLED   J2      149.5s  a backend's exit read as an empty answer
            |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
            | error: Recipe `test-runner` failed on line 61 with exit code 1
-KILLED   J3      159.8s  a call's own limit caps the run's DVS_BACKEND_TIMEOUT_MS
+KILLED   J3      132.7s  a call's own limit caps the run's DVS_BACKEND_TIMEOUT_MS
            |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
            | error: Recipe `test-runner` failed on line 61 with exit code 1
-KILLED   A1      176.0s  the backend accepts stage calls after end-stage
+KILLED   A1      138.5s  the backend accepts stage calls after end-stage
            |   [FAILED] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
            | error: Recipe `test-runner` failed on line 61 with exit code 1
-KILLED   N1       58.0s  a double-click timed on the handling clock, not the window system's
+KILLED   N1       43.5s  a double-click timed on the handling clock, not the window system's
            |   [OK] without timestamps (a terminal) the clicks are timed when they are handled
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_notes_core'
            | error: Recipe `test-unit` failed on line 52 with exit code 1
-KILLED   K1      205.9s  a backend's children call ignored: a predicate locates and reads each child
+KILLED   K1      178.8s  a backend's children call ignored: a predicate locates and reads each child
            |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
            | error: Recipe `test-runner` failed on line 61 with exit code 1
-KILLED   K2       70.8s  a children read that takes children of every role
+KILLED   K2       52.3s  a children read that takes children of every role
            |   [OK] at most the limit, and truncated when there were more
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_surface'
            | error: Recipe `test-unit` failed on line 52 with exit code 1
