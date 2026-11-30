@@ -9,3 +9,6 @@ stage:
 steps:
   - wheel: { at: note-list, direction: down, until: { at: 'note-list/note[title="Note 25"]', geometry: { visible: true } } }
   - expect: { at: 'note-list/note[title="Note 25"]', geometry: { visible: true } }
+  # no overshoot: stopped at the first notch that showed Note 25 (it came on
+  # at the bottom row), so the twelve rows run from Note 14 to Note 25
+  - expect: { at: note-list, first-visible: "Note 14" }
