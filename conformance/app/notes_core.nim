@@ -81,6 +81,11 @@ type
     appliedSearch*: string
     focus*: Focus
     scroll*: int
+    scrollPastEnd*: bool
+      ## The wheel scrolls the list until its last note is the top row, as some
+      ## text views scroll a buffer, not only until the last note is the bottom
+      ## row, as a desktop list stops. Set by the fixture
+      ## (`"scroll-past-end": true`).
     status*: string
     dialogOpen*: bool
     dialogTarget*: string
@@ -143,6 +148,7 @@ proc clockRect*(app: App): Rect =
   Rect(row: 0, col: (app.width - 8) div 2, w: 8, h: 1)
 
 proc loadNotes*(app: App; j: JsonNode) =
+  app.scrollPastEnd = j{"scroll-past-end"}.getBool(false)
   app.notes.setLen(0)
   for n in j["notes"]:
     var note = Note(title: n["title"].getStr)
@@ -166,6 +172,11 @@ proc noteIndex(app: App; title: string): int =
 
 proc listTop*(app: App): int = 3                 ## first list row
 proc listRows*(app: App): int = app.height - 4    ## rows between the search line and the status bar
+
+proc maxScroll*(app: App): int =
+  ## How far the list scrolls: until its last note is the bottom row, or, past
+  ## the end, the top row.
+  max(0, (if app.scrollPastEnd: app.view.len - 1 else: app.view.len - app.listRows))
 
 proc visibleNotes*(app: App): seq[int] =
   let first = app.scroll
@@ -226,7 +237,7 @@ proc applyView(app: App) =
         if q == t.toLowerAscii: hit = true
       if hit: v.add k
   app.view = v
-  app.scroll = max(0, min(app.scroll, app.view.len - app.listRows))
+  app.scroll = max(0, min(app.scroll, app.maxScroll))
 
 proc startPending(app: App; kind: PendingKind; arg = "") =
   app.pending = kind
@@ -531,8 +542,7 @@ proc handlePointer(app: App; e: InputEvent) =
                            mods: e.mods), count)
   of evWheel:
     if e.row >= app.listTop and e.row < app.listTop + app.listRows:
-      let maxScroll = max(0, app.view.len - app.listRows)
-      app.scroll = max(0, min(maxScroll, app.scroll + (if e.wheelUp: -1 else: 1)))
+      app.scroll = max(0, min(app.maxScroll, app.scroll + (if e.wheelUp: -1 else: 1)))
   else: discard
 
 proc handle*(app: App; e: InputEvent) =

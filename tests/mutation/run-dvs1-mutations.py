@@ -58,6 +58,11 @@ ARMS = [
         "the published schema's steps relaxed to accept unknown keys",
         pre=[["python3", "tools/generate_schemas.py"]],
         restore=["schemas/v1/scenario.schema.json", "schemas/v1/pack.schema.json"]),
+    Arm("L15", L, "      if s.hasAmount:\n        l.err(s.line, s.col, \"L15\"",
+        "      if false:\n        l.err(s.line, s.col, \"L15\"",
+        "L15: a wheel with both until and amount accepted"),
+    Arm("S4w", S, "          s.wheelUntil = true\n", "",
+        "a wheel's until parsed and dropped: the wheel turns its amount once"),
 ]
 
 if __name__ == "__main__":

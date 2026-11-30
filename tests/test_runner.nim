@@ -136,6 +136,43 @@ suite "the runner on the reference backend":
     check kidsB == kidsS
     check kidsB[2]["tags"] == %["food"]
 
+  test "wheel until: a notch at a time, stopping at the first that shows the row":
+    for backend in ["refapp", "cmd:" & refapp]:
+      checkpoint backend
+      # thirty notes, twelve rows on screen: Note 20 comes on screen at the
+      # eighth notch
+      let few = runJson(root / "tests/runner/wheel-until-few.yaml", backend)
+      checkpoint $few
+      check few["outcome"].getStr == "passed"
+      check few["steps"][0]["observed"]["notches"].getInt == 8
+      # already on screen: no notch
+      let zero = runJson(root / "tests/runner/wheel-until-zero.yaml", backend)
+      check zero["outcome"].getStr == "passed"
+      check zero["steps"][0]["observed"]["notches"].getInt == 0
+      # never on screen: the step fails at the notch limit, saying so
+      let never = runJson(root / "tests/runner/wheel-until-never.yaml", backend)
+      checkpoint $never
+      check never["outcome"].getStr == "failed"
+      check never["steps"][0]["observed"]["notches"].getInt == 5
+      check ("wheeled 'note-list' down 5 notches (the limit) and " &
+             "'note-list/note[title=\"Note 99\"]' never held: ") in never["steps"][0]["message"].getStr
+
+  test "wheel until on a list that scrolls past its end stops before the row leaves again":
+    # the list lets the wheel scroll its last note to the top, as some text
+    # views do: more notches are not always closer, and one too many
+    # scrolls a row away again
+    for backend in ["refapp", "cmd:" & refapp]:
+      checkpoint backend
+      let r = runJson(root / "tests/runner/wheel-past-end-until.yaml", backend)
+      checkpoint $r
+      check r["outcome"].getStr == "passed"
+      # the first notch that shows it, the thirteenth: no further
+      check r["steps"][0]["observed"]["notches"].getInt == 13
+      # the control: a fixed wheel to the end loses the row on this list
+      let control = runJson(root / "tests/runner/wheel-past-end-control.yaml", backend)
+      checkpoint $control
+      check control["outcome"].getStr == "passed"
+
   test "a client action with settle: false is not followed by settled, and one without it is":
     proc settledAfterReload(file: string): bool =
       let t = getTempDir() / "dvs-reload-" & $getCurrentProcessId()

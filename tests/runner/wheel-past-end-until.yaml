@@ -1,0 +1,11 @@
+scenario: 1
+name: runner/wheel-past-end-until
+pack: notes-app
+summary: A list the wheel scrolls past its end, and the wheel stops at the first notch that shows the row.
+stage:
+  - use: seed-notes
+    with: { fixture: ../../conformance/fixtures/many-notes-past-end.json }
+  - use: launch-app
+steps:
+  - wheel: { at: note-list, direction: down, until: { at: 'note-list/note[title="Note 25"]', geometry: { visible: true } } }
+  - expect: { at: 'note-list/note[title="Note 25"]', geometry: { visible: true } }

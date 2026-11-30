@@ -184,9 +184,14 @@ def scenario_schema():
             "via": {"type": "array", "items": {"$ref": "#/$defs/target"}},
             "button": {"$ref": "#/$defs/button"}, "modifiers": {"$ref": "#/$defs/modifiers"},
             **pointer_common}),
-        "wheel": target_obj({"direction": {"enum": ["up", "down", "left", "right"]},
-                             "amount": {"type": "integer", "minimum": 1}},
-                            required=("at", "direction")),
+        "wheel": {**target_obj({"direction": {"enum": ["up", "down", "left", "right"]},
+                                "amount": {"type": "integer", "minimum": 1},
+                                "until": {"$ref": "#/$defs/observation",
+                                          "$comment": "a notch at a time until this holds"},
+                                "max-notches": {"type": "integer", "minimum": 1},
+                                "timeout": {"$ref": "#/$defs/duration"}},
+                               required=("at", "direction")),
+                  "dependentRequired": {"max-notches": ["until"], "timeout": ["until"]}},
     }
     variants = []
     for name, schema in actions.items():

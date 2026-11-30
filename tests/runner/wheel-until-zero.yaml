@@ -1,0 +1,10 @@
+scenario: 1
+name: runner/wheel-until-zero
+pack: notes-app
+summary: A row already on screen, so the wheel turns no notch.
+stage:
+  - use: seed-notes
+    with: { fixture: ../../conformance/fixtures/many-notes.json }
+  - use: launch-app
+steps:
+  - wheel: { at: note-list, direction: down, until: { at: 'note-list/note[title="Note 01"]', geometry: { visible: true } } }

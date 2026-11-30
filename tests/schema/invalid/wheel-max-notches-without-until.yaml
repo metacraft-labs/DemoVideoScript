@@ -1,0 +1,4 @@
+scenario: 1
+name: schema/wheel-max-notches-without-until
+steps:
+  - wheel: { at: note-list, direction: down, amount: 3, max-notches: 5 }

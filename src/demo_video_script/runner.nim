@@ -176,6 +176,8 @@ proc stepNeeds(s: Step): seq[string] =
   of stExpect: result.add observationNeeds(s.observation)
   of stWait:
     if s.untilIsObservation: result.add observationNeeds(s.observation)
+  of stWheel:
+    if s.wheelUntil: result.add observationNeeds(s.observation)
   of stCapture: result.add "record.still"
   of stExt: result.add "ext." & s.name.split('.')[0]
   of stReload: result.add "client.reload"
@@ -209,6 +211,13 @@ proc bindingNeeds(r: Run; s: Step): seq[string] =
     let role = staticRole(r.pack, t.at)
     if role != "" and aff != "" and not declares(role, "affordances", aff):
       acc.add "binding." & role & ".affordance." & aff
+  if s.kind == stWheel and s.wheelUntil:
+    # the observation it stops on reads its target's properties too
+    let role = staticRole(r.pack, s.observation.target.at)
+    if role != "":
+      for p in s.observation.properties.keys:
+        if not declares(role, "properties", p):
+          acc.add "binding." & role & ".property." & p
   case s.kind
   of stClick, stWheel: check(s.target, affordanceFor(s, ""), acc)
   of stPress, stRelease:
@@ -643,6 +652,40 @@ proc overran(r: var Run; timeout: int; waitStart, checkStart: float; found: stri
        (if found == "": "it found the condition holding only after the deadline"
         else: "the condition never held: " & found))
 
+const DefaultMaxNotches* = 50
+  ## How many notches a `wheel … until:` turns at most unless it says.
+
+proc wheelUntil(r: var Run; s: Step; sr: var StepResult): float =
+  ## `wheel` with `until`: the observation checked first and after every
+  ## notch, each notch a one-notch wheel followed by `settled`, until it holds
+  ## or the notch limit is reached. With a `timeout`, a wait's deadline holds
+  ## too, the overrun rule included. The notches turned are recorded.
+  let limit = (if s.maxNotches > 0: s.maxNotches else: DefaultMaxNotches)
+  let start = r.ms
+  let timed = s.timeout >= 0
+  let deadline = start + float(s.timeout)
+  var observed: JsonNode
+  var notches = 0
+  let one = Step()
+  one[] = s[]
+  one.amount = 1
+  while true:
+    let checkStart = r.ms
+    let last = r.checkObservation(s.observation, observed)
+    sr.observed = observed
+    sr.observed["notches"] = %notches
+    if timed and r.ms > deadline: r.overran(int(s.timeout), start, checkStart, last)
+    if last == "": return
+    if notches >= limit:
+      fail("wheeled '" & $s.target.at & "' " & $s.direction & " " & $notches &
+           " notches (the limit) and '" & $s.observation.target.at & "' never held: " & last)
+    if timed and r.ms > deadline:
+      fail("wheeled '" & $s.target.at & "' " & $s.direction & " " & $notches & " notches in " &
+           $s.timeout & " ms and '" & $s.observation.target.at & "' never held: " & last)
+    result += r.sendInput(one, sr)
+    r.settle(s)
+    inc notches
+
 proc waitStep(r: var Run; s: Step; observed: var JsonNode) =
   let timeout = (if s.timeout >= 0: int(s.timeout) else: r.opts.timeoutMs)
   let waitStart = r.ms
@@ -1031,8 +1074,11 @@ proc runScenario*(sc: Scenario; pack: Pack; b: Backend; options: RunOptions): Ru
           opened(s.clientName)
           r.settle(s)
       of InputKinds:
-        pacing = r.sendInput(s, sr)
-        r.settle(s)
+        if s.kind == stWheel and s.wheelUntil:
+          pacing = r.wheelUntil(s, sr)
+        else:
+          pacing = r.sendInput(s, sr)
+          r.settle(s)
       of stExpect:
         var observed: JsonNode
         let why = r.checkObservation(s.observation, observed)

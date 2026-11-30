@@ -1,0 +1,4 @@
+scenario: 1
+name: schema/wheel-until-not-observation
+steps:
+  - wheel: { at: note-list, direction: down, until: note-list.loaded }

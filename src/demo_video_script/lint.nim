@@ -27,6 +27,8 @@
 ##        is addressed to (`as:`, its own or its beat's)                   | error |
 ## | L14 | `as:` or a client action naming a client that is not open there (not
 ##        declared, not yet opened, or closed), or opening one twice       | error |
+## | L15 | a `wheel` with both `until` and `amount`: one says how far, the other
+##        says when to stop                                                | error |
 
 import std/[strutils, tables, sets, sequtils]
 import ./model, ./yaml, ./scenario, ./predicates
@@ -282,6 +284,14 @@ proc lintStep(l: var Linter; s: Step) =
   of stWheel:
     let role = l.target(s.target)
     l.requireAffordance(role, affWheel, s.target, "wheel")
+    if s.wheelUntil:
+      l.checkObservation(s.observation)
+      if s.observation.holdMs >= 0:
+        l.err(s.line, s.col, "L1", "'holds' belongs to an expect: a wheel stops as soon as " &
+          "its until holds")
+      if s.hasAmount:
+        l.err(s.line, s.col, "L15", "a wheel with until turns one notch at a time until it " &
+          "holds; amount would say how far to turn as well (drop one of them)")
   of stExpect:
     l.checkObservation(s.observation)
   of stWait:

@@ -1830,7 +1830,26 @@
                 "amount": {
                   "type": "integer",
                   "minimum": 1
+                },
+                "until": {
+                  "$ref": "#/$defs/observation",
+                  "$comment": "a notch at a time until this holds"
+                },
+                "max-notches": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "timeout": {
+                  "$ref": "#/$defs/duration"
                 }
+              },
+              "dependentRequired": {
+                "max-notches": [
+                  "until"
+                ],
+                "timeout": [
+                  "until"
+                ]
               }
             },
             "settle": {

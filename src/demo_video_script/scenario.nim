@@ -610,7 +610,8 @@ proc parseStep*(c: var Ctx; n: YNode): Step =
     else: ok = false
   of stWheel:
     if c.expectMap(v, "wheel"):
-      s.target = c.parseTargetMap(v, ["direction", "amount"], "wheel", ok)
+      s.target = c.parseTargetMap(v, ["direction", "amount", "until", "max-notches", "timeout"],
+                                  "wheel", ok)
       let d = v.get("direction")
       if d == nil:
         c.structural(v, "wheel needs 'direction' (up, down, left, right)")
@@ -625,7 +626,34 @@ proc parseStep*(c: var Ctx; n: YNode): Step =
         if not a.isIntegral or a.intValue < 1:
           c.structural(a, "amount is a positive integer")
           ok = false
-        else: s.amount = a.intValue
+        else:
+          s.amount = a.intValue
+          s.hasAmount = true
+      # `until`: a notch at a time until the observation holds (§3.4)
+      let u = v.get("until")
+      if u != nil:
+        if u.kind == yMap:
+          s.wheelUntil = true
+          s.observation = c.parseObservation(u, "until", ok)
+        else:
+          c.structural(u, "until is an observation, as an expect's")
+          ok = false
+      let mn = v.get("max-notches")
+      if mn != nil:
+        if u == nil:
+          c.structural(mn, "max-notches belongs to a wheel with until")
+          ok = false
+        elif not mn.isIntegral or mn.intValue < 1:
+          c.structural(mn, "max-notches is a positive integer")
+          ok = false
+        else: s.maxNotches = mn.intValue
+      if v.get("timeout") != nil:
+        if u == nil:
+          c.structural(v.get("timeout"), "timeout belongs to a wheel with until")
+          ok = false
+        else:
+          s.timeout = c.parseDuration(v.get("timeout"), "timeout")
+          if s.timeout < 0: ok = false
     else: ok = false
   of stExpect:
     s.observation = c.parseObservation(v, "expect", ok)

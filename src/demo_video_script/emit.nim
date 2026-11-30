@@ -106,7 +106,11 @@ proc emitStep*(s: Step): JsonNode =
   of stWheel:
     var t = emitTarget(s.target)
     t["direction"] = %($s.direction)
-    t["amount"] = %s.amount
+    if not s.wheelUntil or s.hasAmount: t["amount"] = %s.amount
+    if s.wheelUntil:
+      t["until"] = emitObservation(s.observation)
+      if s.maxNotches > 0: t["max-notches"] = %s.maxNotches
+      if s.timeout >= 0: t["timeout"] = %formatDuration(s.timeout)
     result["wheel"] = t
   of stExpect: result["expect"] = emitObservation(s.observation)
   of stWait:

@@ -79,7 +79,8 @@ three outcomes — one instance, none, or ambiguous — and only _one_ lets an a
 | `hover`             | `hover: { at: …, for: 800ms }`                                 | move, then hold still                                         |
 | `click`             | `click: { at: …, button: right, count: 2, modifiers: [Mod] }`  | `count` 1–3                                                   |
 | `drag`              | `drag: { from: { at: …, anchor: handle }, to: …, via: [ … ] }` | press, moves, release                                         |
-| `wheel`             | `wheel: { at: note-list, direction: down, amount: 3 }`         |                                                               |
+| `wheel`             | `wheel: { at: note-list, direction: down, amount: 3 }`         | `amount` notches (default 1)                                  |
+| `wheel` until       | `wheel: { at: note-list, direction: down, until: { at: …, … } }` | a notch at a time until the observation holds (below)       |
 
 A target is a locator, or `{ at: <locator>, anchor: <anchor> }`; anchors are declared by
 the role (`title-end`, `caret-at(3)`), and `center` is implicit.
@@ -89,6 +90,17 @@ the role (`title-end`, `caret-at(3)`), and `center` is implicit.
 `F1`–`F24`, `Menu` (the context-menu key), the modifiers `Ctrl`, `Shift`, `Alt`, `Meta` and `Mod`, or one character.
 `Mod` is the platform's primary modifier: `Meta` on macOS, `Ctrl` elsewhere. A backend
 that cannot deliver a key refuses the step; it never sends a different key.
+
+**Wheel until** brings something on screen before a scenario asserts on it, however far
+the list must move: `until` is an observation, as an `expect`'s. It is checked first, and
+then after every notch (each followed by `settled`), and the step ends at the first check
+that holds, having turned no more notches than that took, none when it already held. The
+step fails when `max-notches` notches (default 50) were turned and it never held, naming
+the observation and what its last check saw: a list that lets the wheel scroll past its
+end (as some text views do) never stops on its own, so the limit is what ends the step. A `timeout`
+bounds it by the clock as well, with a wait's deadline semantics, including the overrun
+rule. `until` with `amount` is ambiguous and a lint error (L15). Each check reads only the
+children that decide it, as any check does.
 
 There is no step that calls application code, sets a value or moves focus directly.
 Focus moves the way a user moves it.

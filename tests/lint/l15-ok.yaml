@@ -1,0 +1,9 @@
+# expect:
+scenario: 1
+name: lint/l15-ok
+pack: notes-app
+stage:
+  - use: launch-app
+steps:
+  - wheel: { at: note-list, direction: down, until: { at: 'note-list/note[title="Note 20"]', present: true } }
+  - wheel: { at: note-list, direction: up, amount: 3 }

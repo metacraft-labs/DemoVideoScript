@@ -1,0 +1,10 @@
+scenario: 1
+name: runner/wheel-until-never
+pack: notes-app
+summary: A row that is not in the list never comes on screen, so the wheel stops at its notch limit.
+stage:
+  - use: seed-notes
+    with: { fixture: ../../conformance/fixtures/many-notes.json }
+  - use: launch-app
+steps:
+  - wheel: { at: note-list, direction: down, until: { at: 'note-list/note[title="Note 99"]', present: true }, max-notches: 5 }

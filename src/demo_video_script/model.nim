@@ -145,6 +145,9 @@ type
     via*: seq[Target]
     direction*: Direction
     amount*: int
+    hasAmount*: bool                 ## stWheel: `amount` was written
+    wheelUntil*: bool                ## stWheel: `until`, the observation in `observation`
+    maxNotches*: int                 ## stWheel with `until`: the notch limit (0: the default)
     observation*: Observation        ## stExpect, and stWait with an observation
     untilName*: string               ## stWait on a named condition
     untilIsObservation*: bool

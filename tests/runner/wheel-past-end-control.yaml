@@ -1,0 +1,12 @@
+scenario: 1
+name: runner/wheel-past-end-control
+pack: notes-app
+summary: The control, a fixed wheel to the end, which on this list scrolls the row out of view again.
+stage:
+  - use: seed-notes
+    with: { fixture: ../../conformance/fixtures/many-notes-past-end.json }
+  - use: launch-app
+steps:
+  - wheel: { at: note-list, direction: down, amount: 29 }
+  # the list's last note is its top row: Note 25 has left the screen
+  - expect: { at: note-list, first-visible: "Note 30" }

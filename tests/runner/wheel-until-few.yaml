@@ -1,0 +1,11 @@
+scenario: 1
+name: runner/wheel-until-few
+pack: notes-app
+summary: Wheel the list a notch at a time until a row is on screen.
+stage:
+  - use: seed-notes
+    with: { fixture: ../../conformance/fixtures/many-notes.json }
+  - use: launch-app
+steps:
+  - wheel: { at: note-list, direction: down, until: { at: 'note-list/note[title="Note 20"]', geometry: { visible: true } } }
+  - expect: { at: 'note-list/note[title="Note 20"]', geometry: { visible: true } }
