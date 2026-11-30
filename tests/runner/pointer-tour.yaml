@@ -1,0 +1,18 @@
+scenario: 1
+name: notes/pointer-tour
+pack: notes-app
+summary: Clicks at anchors and centres, a drag by a handle and a right click, so every pointer path starts where the last action left the pointer.
+
+stage:
+  - use: seed-notes
+    with: { fixture: ../../conformance/fixtures/three-notes.json }
+  - use: launch-app
+
+steps:
+  - click: { at: 'note-list/note[title="Recipes"]', anchor: handle }
+  - click: 'note-list/note[title="Taxes"]'
+  - click: { at: 'note-list/note[title="Groceries"]', anchor: title-end }
+  - drag:
+      from: { at: 'note-list/note[title="Recipes"]', anchor: handle }
+      to: 'note-list/note[title="Taxes"]'
+  - click: { at: 'note-list/note[title="Groceries"]', button: right }

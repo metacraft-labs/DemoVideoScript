@@ -5,7 +5,7 @@
 ## The one stand-in is tests/support/broken_backend.nim, a real process that
 ## breaks the protocol on purpose; its header says why it is not a mock.
 
-import std/[json, os, osproc, strutils, unittest, streams, sequtils, strtabs]
+import std/[json, os, osproc, strutils, unittest, streams, sequtils, strtabs, math]
 import demo_video_script/[scenario, backend, runner, jsonlines]
 from demo_video_script/pack as packmod import parsePackFile
 
@@ -334,7 +334,7 @@ suite "the runner on the reference backend":
     check a == b
     check a != c
 
-  test "a fast run plans no pointer path; a realistic one plans a timed path to every target":
+  test "a fast run plans no pointer path; a realistic one plans a timed path to every later target":
     # A fast run is what a test suite runs: the backend puts the pointer on
     # its target at once, and no input waits on a pacing time.
     let tmp = getTempDir() / "dvs-fastpath-" & $getCurrentProcessId()
@@ -354,8 +354,14 @@ suite "the runner on the reference backend":
       if a.hasKey("click") or a.hasKey("move") or a.hasKey("drag"): inc pointer
     check pointer > 0
     var paths = 0
+    var clicks = 0
     for a in sends("realistic", "real"):
       if a.hasKey("click"):
+        inc clicks
+        # the first pointer action has none: the pointer's start is unknown
+        if clicks == 1:
+          check a{"timing"}{"path"} == nil
+          continue
         check a{"timing"}{"path"} != nil
         let p = a["timing"]["path"]
         var last = -1.0
@@ -396,6 +402,38 @@ suite "the runner on the reference backend":
     checkpoint "landed at " & $landed & ", next path starts at " & $next[0]
     check abs(next[0][0].getFloat - landed["x"].getFloat) < 1e-6
     check abs(next[0][1].getFloat - landed["y"].getFloat) < 1e-6
+
+  test "the pointer never jumps: each path starts where the last action left it, in small steps":
+    # The input timeline a recording's pointer is drawn from, across a run of
+    # clicks at anchors and centres, a drag by its handle and a right click.
+    # In a terminal's cells measured as a hand's pixels (9 × 18 a cell), no
+    # two consecutive pointer events are further apart than a hand moves in
+    # one 60 Hz frame at speed, and no path starts away from the action before.
+    let dir = getTempDir() / "dvs-continuity-" & $getCurrentProcessId()
+    defer: removeDir(dir)
+    let (o, code) = run(["run", root / "tests/runner/pointer-tour.yaml", "--pack", pack,
+                         "--backend", "refapp", "--mode", "realistic", "--seed", "11",
+                         "--record", "always", "--out", dir])
+    checkpoint o
+    check code == 0
+    let m = parseFile(dir / "manifest.json")
+    var events: seq[(float, float, float, string)]   # time, x, y, action
+    for st in m["steps"]:
+      for e in st{"inputs"}.getElems:
+        if e{"kind"}.getStr == "pointer" and e{"x"} != nil:
+          events.add (st["inputsSentMs"].getFloat + e["atMs"].getFloat, e["x"].getFloat,
+                      e["y"].getFloat, e["action"].getStr)
+    check events.len > 40
+    var worst = 0.0
+    var at = ""
+    for k in 1 ..< events.len:
+      let d = sqrt(((events[k][1] - events[k-1][1]) * 9) ^ 2 +
+                   ((events[k][2] - events[k-1][2]) * 18) ^ 2)
+      if d > worst:
+        worst = d
+        at = events[k-1][3] & " -> " & events[k][3] & " at " & $events[k][0]
+    checkpoint "the largest step: " & $worst & " px (" & at & ")"
+    check worst <= 40.0
 
   test "the stage channel closes before the first step, and every input is followed by settled":
     let t = getTempDir() / "dvs-order-" & $getCurrentProcessId()

@@ -463,66 +463,69 @@ proc centerOf(r: var Run; instance: string): tuple[x, y, w, h: float, ok: bool] 
   except CatchableError:
     (0.0, 0.0, 0.0, 0.0, false)
 
+const
+  CellPx = 9.0   ## a terminal cell's width, in the pixels a hand's motion is planned in
+  RowPx = 18.0   ## and its height (a cell is about twice as tall as it is wide)
+
 proc pointerPath(r: var Run; s: Step; instance: string; commit = false;
                  via: seq[string] = @[]): JsonNode =
   ## In realistic and virtual runs: the paced pointer path to the target, in the
-  ## backend's own units, with the time each point is reached. On a pixel
-  ## backend the path is a hand's (`humanPointerPath`: Fitts'-law duration,
-  ## minimum-jerk speed, overshoot and correction, tremor), passing over the
-  ## `via` instances in order (a drag's waypoints) and ending with a rest on
-  ## the target when `commit` (a click, a press, a release follows); on a
-  ## cell backend it is the evenly timed Bézier of a terminal pointer. A fast
-  ## run plans no path: the backend puts the pointer on the target at once.
-  ## Nor does a pixel run plan one before it knows where the pointer is (its
-  ## first pointer action): a path from nowhere would be a slide from the
-  ## target's centre, so the backend puts the pointer there, and every later
-  ## move is a path.
+  ## backend's own units, with the time each point is reached: a hand's
+  ## (`humanPointerPath`: Fitts'-law duration, minimum-jerk speed, overshoot
+  ## and correction, tremor), passing over the `via` instances in order (a
+  ## drag's waypoints) and ending with a rest on the target when `commit` (a
+  ## click, a press, a release follows). On a cell backend the motion is
+  ## planned in the pixels of a typical terminal cell (`CellPx` × `RowPx`),
+  ## so a terminal's pointer moves at a hand's speed and with its easing, not
+  ## cell by cell at one speed. A fast run plans no path: the backend puts the
+  ## pointer on the target at once. Nor does a run plan one before it knows
+  ## where the pointer is (its first pointer action): a path from nowhere
+  ## would be a slide from the target's centre, so the backend puts the
+  ## pointer there, and every later move is a path.
   if r.opts.mode == tmFast: return nil
   let c = r.centerOf(instance)
   if not c.ok: return nil
   let known = r.pointer.known
-  let src = (if known: point(r.pointer.x, r.pointer.y) else: point(c.x, c.y))
+  let src = point(r.pointer.x, r.pointer.y)
   let dst = point(c.x, c.y)
   r.pointer = (c.x, c.y, true)
+  if not known: return nil
   let preset = presetOf(s.pace)
-  if r.hello.units != "cell":
-    if not known: return nil
-    # the legs: over each waypoint in turn, then onto the target
-    var stops: seq[tuple[p: Point, w, h: float]]
-    for v in via:
-      let cv = r.centerOf(v)
-      if cv.ok: stops.add (point(cv.x, cv.y), cv.w, cv.h)
-    stops.add (dst, c.w, c.h)
-    result = newJArray()
-    result.add %*[src.x, src.y, 0.0]
-    var a = src
-    var t0 = 0.0
-    for k, stop in stops:
-      let last = k == stops.high
-      var m = pointerMotionFor(preset, commit and last)
-      if s.pace.params.hasKey("overshoot"): m.overshoot = s.pace.params["overshoot"].getFloat
-      if s.pace.params.hasKey("curvature"): m.curvature = s.pace.params["curvature"].getFloat
-      if commit and last and s.pace.params.hasKey("commit-pause"):
-        m.dwellMs = s.pace.params["commit-pause"].getFloat
-      if not last: m.overshoot = 0.0     # a waypoint is passed over, not aimed at
-      # the target's width along the approach: its extent in the direction of travel
-      let d = sqrt((stop.p.x - a.x) ^ 2 + (stop.p.y - a.y) ^ 2)
-      let width = (if d <= 1e-9: min(stop.w, stop.h)
-                   else: abs(stop.p.x - a.x) / d * stop.w + abs(stop.p.y - a.y) / d * stop.h)
-      let leg = humanPointerPath(a, stop.p, width, r.nextSeed, m)
-      for q in leg[1 .. ^1]: result.add %*[q.x, q.y, t0 + q.ms]
-      t0 += leg[^1].ms
-      a = stop.p
-    return
-  var overshoot = 0.14
-  if s.pace.params.hasKey("overshoot"): overshoot = s.pace.params["overshoot"].getFloat
-  let dist = sqrt((dst.x - src.x) ^ 2 + (dst.y - src.y) ^ 2)
-  let n = max(2, min(40, int(dist) + 2))
-  let pts = bezierMousePath(src, dst, n, r.nextSeed, overshoot)
-  let total = max(120.0, keystrokePacingFor(preset).meanMs * 3.0)
+  # the plane the motion is planned in, and back
+  let (kx, ky) = (if r.hello.units == "cell": (CellPx, RowPx) else: (1.0, 1.0))
+  proc toPlane(p: Point): Point = point(p.x * kx, p.y * ky)
+  # the legs: over each waypoint in turn, then onto the target
+  var stops: seq[tuple[p: Point, w, h: float]]
+  for v in via:
+    let cv = r.centerOf(v)
+    if cv.ok: stops.add (toPlane(point(cv.x, cv.y)), cv.w * kx, cv.h * ky)
+  stops.add (toPlane(dst), c.w * kx, c.h * ky)
   result = newJArray()
-  for k, p in pts:
-    result.add %*[p.x, p.y, total * float(k) / float(max(1, n - 1))]
+  result.add %*[src.x, src.y, 0.0]
+  var a = toPlane(src)
+  var t0 = 0.0
+  for k, stop in stops:
+    let last = k == stops.high
+    var m = pointerMotionFor(preset, commit and last)
+    if s.pace.params.hasKey("overshoot"): m.overshoot = s.pace.params["overshoot"].getFloat
+    if s.pace.params.hasKey("curvature"): m.curvature = s.pace.params["curvature"].getFloat
+    if commit and last and s.pace.params.hasKey("commit-pause"):
+      m.dwellMs = s.pace.params["commit-pause"].getFloat
+    if not last: m.overshoot = 0.0     # a waypoint is passed over, not aimed at
+    # the target's width along the approach: its extent in the direction of travel
+    let d = sqrt((stop.p.x - a.x) ^ 2 + (stop.p.y - a.y) ^ 2)
+    let width = (if d <= 1e-9: min(stop.w, stop.h)
+                 else: abs(stop.p.x - a.x) / d * stop.w + abs(stop.p.y - a.y) / d * stop.h)
+    let leg = humanPointerPath(a, stop.p, width, r.nextSeed, m)
+    for q in leg[1 .. ^1]: result.add %*[q.x / kx, q.y / ky, t0 + q.ms]
+    t0 += leg[^1].ms
+    a = stop.p
+  # the end exactly on the target (and its rest), whatever the plane's rounding
+  var k = result.len - 1
+  while k > 0 and abs(result[k][0].getFloat - dst.x) < 1e-6 and
+      abs(result[k][1].getFloat - dst.y) < 1e-6:
+    result.elems[k] = %*[dst.x, dst.y, result[k][2].getFloat]
+    dec k
 
 proc pathDuration(path: JsonNode): float =
   if path == nil or path.len == 0: 0.0 else: path[^1][2].getFloat

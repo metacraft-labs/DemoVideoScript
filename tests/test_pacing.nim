@@ -283,3 +283,16 @@ suite "pacing: human pointer motion":
     check humanPointerPath(b, b, 30, 1, move).len == 1
     let p = humanPointerPath(b, b, 30, 1, click)
     check p.len == 2 and p[^1].x == b.x and p[^1].ms > 0
+
+  test "a long move to a large target is not made in a flash: Fitts credits at most an aim point":
+    # A large region or a full-width row is a large target, but a hand still aims at a
+    # point of it (its header, the start of its text): 700 px to a 600 px-wide
+    # region takes as long as to a 48 px button, and the fastest 60 Hz step of
+    # such a move stays under 40 px.
+    let m = pointerMotionFor(ppQuick, commit = false)
+    check fittsDurationMs(700, 600, m) == fittsDurationMs(700, 48, m)
+    check fittsDurationMs(700, 600, m) > 600
+    let p = humanPointerPath(point(0, 0), point(700, 0), 600, 1, m)
+    var fastest = 0.0
+    for k in 1 ..< p.len: fastest = max(fastest, abs(p[k].x - p[k-1].x))
+    check fastest < 40

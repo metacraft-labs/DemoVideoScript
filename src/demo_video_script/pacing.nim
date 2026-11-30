@@ -275,6 +275,10 @@ type
     jitter*: float           ## the tremor's amplitude, in the backend's units
     sampleMs*: float         ## the time between path points (16.7 ms: 60 Hz)
     dwellMs*: float          ## the rest on the target at the end (0: none)
+    maxAimWidth*: float      ## the widest target Fitts' law credits: a hand aims at a
+                             ## point of a large target (a large region, a full-width row),
+                             ## not at the whole of it, so a long move to one is not
+                             ## made in a flash
 
 func minimumJerk*(t: float): float =
   ## The minimum-jerk position profile on [0, 1]: 0 at 0, 1 at 1, with zero
@@ -295,13 +299,14 @@ func pointerMotionFor*(preset: PacingPreset; commit: bool): PointerMotion =
   let s = presetScale(preset)
   PointerMotion(fittsA: 180.0 * s, fittsB: 130.0 * s, minMs: 220.0 * s, maxMs: 1300.0 * s,
                 overshoot: 0.06, maxOvershoot: 36.0, curvature: 0.10, jitter: 0.8,
-                sampleMs: 1000.0 / 60.0, dwellMs: (if commit: 150.0 * s else: 0.0))
+                sampleMs: 1000.0 / 60.0, dwellMs: (if commit: 150.0 * s else: 0.0),
+                maxAimWidth: 48.0)
 
 func fittsDurationMs*(distance, width: float; m: PointerMotion): float =
   ## A move's duration by Fitts' law, clamped to `[m.minMs, m.maxMs]`. A zero
   ## distance takes no time.
   if distance <= 1e-9: return 0.0
-  let w = max(width, 4.0)
+  let w = clamp(width, 4.0, (if m.maxAimWidth > 0: m.maxAimWidth else: Inf))
   clamp(m.fittsA + m.fittsB * log2(distance / w + 1.0), m.minMs, m.maxMs)
 
 proc humanPointerPath*(src, dst: Point; targetWidth: float; seed: int64;

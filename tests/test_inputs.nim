@@ -170,16 +170,25 @@ suite "the inputs a run noted":
       check typed(a).len == 3
       check typed(a) == typed(b)
       check typed(a)[0] > 0
-      # a paced click moved there first: the path is the scenario's pacing
+      # a paced click moved there first: the path is the scenario's pacing.
+      # The first click (2.1) has none: the runner does not yet know where
+      # the pointer is. The second (3.1) starts where the first landed, and
+      # its path is bent onto where the backend delivered the click, which is
+      # not the target's centre: no jump at either end.
+      var firstClick: JsonNode
       for s in a["steps"]:
         if s["path"].getStr == "2.1":
-          check s["inputs"].len > 2
-          check s["inputs"][0]["action"].getStr == "move"
-          # the path ends at the target's centre; the click is where the
-          # backend says it delivered it, which is not the same point
+          firstClick = s["inputs"][^1]
+          check s["inputs"].len == 1
+        if s["path"].getStr == "3.1":
           let ev = s["inputs"].getElems
-          check ev[^2]["action"].getStr == "move"
-          check ev[^2]["x"].getFloat != ev[^1]["x"].getFloat
+          check ev.len > 2
+          check ev[0]["action"].getStr == "move"
+          check ev[0]["x"].getFloat == firstClick["x"].getFloat
+          check ev[0]["y"].getFloat == firstClick["y"].getFloat
+          check ev[^2]["action"].getStr == "move" and ev[^1]["action"].getStr == "click"
+          check abs(ev[^2]["x"].getFloat - ev[^1]["x"].getFloat) < 1e-9
+          check abs(ev[^2]["y"].getFloat - ev[^1]["y"].getFloat) < 1e-9
 
   test "steps that send nothing note nothing":
     let m = runManifest("refapp", tour, "fast")

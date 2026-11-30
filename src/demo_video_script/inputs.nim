@@ -50,6 +50,18 @@ proc at(e: JsonNode; x, y: float): JsonNode =
   e["y"] = %y
   e
 
+proc arrivalMs*(path: JsonNode): float =
+  ## When a paced path ([x, y, ms] points) arrives at its end: the time of the
+  ## first of the points at its final position. The points after it are the
+  ## rest before the action (the same position, later), so a bend completes
+  ## by the arrival, not during the rest.
+  if path == nil or path.kind != JArray or path.len == 0 or path[^1].len < 3: return 0.0
+  var k = path.len - 1
+  while k > 0 and path[k - 1].len >= 3 and path[k - 1][0].getFloat == path[^1][0].getFloat and
+      path[k - 1][1].getFloat == path[^1][1].getFloat:
+    dec k
+  path[k][2].getFloat
+
 proc pathMoves(path: JsonNode; offset: float; drag: bool; into: JsonNode;
                bend: tuple[x, y: float] = (0.0, 0.0);
                bendStart: tuple[x, y: float] = (0.0, 0.0)) =
@@ -61,11 +73,10 @@ proc pathMoves(path: JsonNode; offset: float; drag: bool; into: JsonNode;
   ## time it is reached, as the backend bends the path it delivers, so the
   ## moves start where the pointer was and end where the action landed.
   if path == nil or path.kind != JArray: return
-  let total = (if path.len > 0 and path[^1].kind == JArray and path[^1].len >= 3:
-                 path[^1][2].getFloat else: 0.0)
+  let total = arrivalMs(path)
   for p in path:
     if p.kind != JArray or p.len < 3: continue
-    let f = (if total > 0: p[2].getFloat / total else: 1.0)
+    let f = (if total > 0: min(1.0, p[2].getFloat / total) else: 1.0)
     let e = pointerEvent("move", offset + p[2].getFloat).at(
       p[0].getFloat + bendStart.x * (1 - f) + bend.x * f,
       p[1].getFloat + bendStart.y * (1 - f) + bend.y * f)
@@ -180,4 +191,3 @@ proc stepInputs*(s: Step; chords: seq[Chord]; keyDelaysMs: seq[float];
     release["button"] = %($s.button)
     result.add release.place(delivered, "release", 0, pathEnd(path))
   else: discard
-
