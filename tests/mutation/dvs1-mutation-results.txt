@@ -1,82 +1,90 @@
-# dvs1 mutation results — 2026-11-30 00:21:19 +0200
+# dvs1 mutation results — 2026-11-30 15:02:05 +0200
 # kill command: just test
-# clean run 548.1s; each arm's limit 1644s; a TIMEOUT counts as killed (the clean run finished within half the limit)
+# clean run 544.9s; each arm's limit 1635s; a TIMEOUT counts as killed (the clean run finished within half the limit)
 
-KILLED   G1       55.4s  a modifier dropped from a parsed chord
+KILLED   G1      120.6s  a modifier dropped from a parsed chord
            |   [OK] signatures
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_grammar'
            | error: Recipe `test-unit` failed on line 52 with exit code 1
-KILLED   G2       78.6s  Mod resolved to the wrong platform key
+KILLED   G2       97.5s  Mod resolved to the wrong platform key
            |   [OK] signatures
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_grammar'
            | error: Recipe `test-unit` failed on line 52 with exit code 1
-KILLED   G3       72.0s  a locator key parsed as an ordinal
+KILLED   G3      100.9s  a locator key parsed as an ordinal
            |   [OK] signatures
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_grammar'
            | error: Recipe `test-unit` failed on line 52 with exit code 1
-KILLED   S1       70.5s  the version check removed
+KILLED   S1      101.5s  the version check removed
            |   [OK] prints the published schemas
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_cli'
            | error: Recipe `test-cli` failed on line 57 with exit code 1
-KILLED   S2       68.1s  L1: an unknown step key accepted
+KILLED   S2       87.8s  L1: an unknown step key accepted
            |   [OK] prints the published schemas
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_cli'
            | error: Recipe `test-cli` failed on line 57 with exit code 1
-KILLED   S3       69.5s  L1: a stage call in steps no longer named as one
+KILLED   S3       81.0s  L1: a stage call in steps no longer named as one
            |   [OK] prints the published schemas
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_cli'
            | error: Recipe `test-cli` failed on line 57 with exit code 1
-KILLED   L2       85.8s  L2: a locator key that is not a declared key accepted
+KILLED   L2       75.5s  L2: a locator key that is not a declared key accepted
            |   [OK] prints the published schemas
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_cli'
            | error: Recipe `test-cli` failed on line 57 with exit code 1
-KILLED   L2p      89.7s  L2: an undeclared property observed
+KILLED   L2p      87.6s  L2: an undeclared property observed
            |   [OK] prints the published schemas
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_cli'
            | error: Recipe `test-cli` failed on line 57 with exit code 1
-KILLED   L3       80.0s  L3: the affordance check removed
+KILLED   L3      123.9s  L3: the affordance check removed
            |   [OK] prints the published schemas
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_cli'
            | error: Recipe `test-cli` failed on line 57 with exit code 1
-KILLED   L4       65.6s  L4: an ordinal accepted without a warning
+KILLED   L4      132.9s  L4: an ordinal accepted without a warning
            |   [OK] prints the published schemas
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_cli'
            | error: Recipe `test-cli` failed on line 57 with exit code 1
-KILLED   L5       44.6s  L5: the settle condition inverted
+KILLED   L5       77.2s  L5: the settle condition inverted
            |   [OK] prints the published schemas
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_cli'
            | error: Recipe `test-cli` failed on line 57 with exit code 1
-KILLED   L6       45.9s  L6: a dwell before an observation not warned
+KILLED   L6       63.3s  L6: a dwell before an observation not warned
            |   [OK] prints the published schemas
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_cli'
            | error: Recipe `test-cli` failed on line 57 with exit code 1
-KILLED   L7       71.3s  L7: an undeclared sync condition accepted
+KILLED   L7       73.1s  L7: an undeclared sync condition accepted
            |   [OK] prints the published schemas
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_cli'
            | error: Recipe `test-cli` failed on line 57 with exit code 1
-KILLED   L8       76.3s  L8: an extension step without its backend accepted
+KILLED   L8       66.1s  L8: an extension step without its backend accepted
            |   [OK] prints the published schemas
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_cli'
            | error: Recipe `test-cli` failed on line 57 with exit code 1
-KILLED   L9       64.4s  L9: a dangling narration anchor accepted
+KILLED   L9       62.5s  L9: a dangling narration anchor accepted
            |   [OK] prints the published schemas
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_cli'
            | error: Recipe `test-cli` failed on line 57 with exit code 1
-KILLED   L10      76.3s  L10: a role named like a keyword accepted
+KILLED   L10      54.6s  L10: a role named like a keyword accepted
            |   [OK] prints the published schemas
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_cli'
            | error: Recipe `test-cli` failed on line 57 with exit code 1
-KILLED   L11      67.8s  L11: a flow violating L1 accepted
+KILLED   L11      52.5s  L11: a flow violating L1 accepted
            |   [OK] prints the published schemas
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_cli'
            | error: Recipe `test-cli` failed on line 57 with exit code 1
-KILLED   L12      89.0s  L12: duplicate capture names accepted
+KILLED   L12      65.9s  L12: duplicate capture names accepted
            |   [OK] prints the published schemas
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_cli'
            | error: Recipe `test-cli` failed on line 57 with exit code 1
-KILLED   SC1     117.4s  the published schema's steps relaxed to accept unknown keys
+KILLED   SC1     106.6s  the published schema's steps relaxed to accept unknown keys
            | FAIL tests/schema/invalid/unknown-step-key.yaml: schema says valid (), parser says invalid (unknown step key 'colour' (actions: key, chord, type, press, release
-           | schema agreement: 47 valid, 62 invalid, 4 not YAML, 4 refused by name; 2 disagreement(s)
+           | schema agreement: 50 valid, 64 invalid, 4 not YAML, 4 refused by name; 2 disagreement(s)
            | error: Recipe `test-schema-agreement` failed on line 83 with exit code 1
+KILLED   L15      73.9s  L15: a wheel with both until and amount accepted
+           |   [OK] prints the published schemas
+           | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_cli'
+           | error: Recipe `test-cli` failed on line 57 with exit code 1
+KILLED   S4w      58.4s  a wheel's until parsed and dropped: the wheel turns its amount once
+           |   [OK] prints the published schemas
+           | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_cli'
+           | error: Recipe `test-cli` failed on line 57 with exit code 1
 
-19/19 killed, 0 survived
+21/21 killed, 0 survived
