@@ -26,6 +26,16 @@
 ## of 2026-11-15, "rr dies restarting a replay"). The tracer owns
 ## such a process and ends it (rr's tracees die with rr); the exit pass below
 ## still stops whatever is left.
+##
+## The same holds for a traced process UNDER an orphan that is stopped. When
+## rr moves a replay on it kills the process it was replaying in, which is
+## often an earlier checkpoint fork and so already this process's child; the
+## dying process is no longer traced, and its own child, the fork the replay
+## goes on in, is still its child in the process table the reaper read.
+## Stopped as a descendant, that fork died under rr ("Tracee died
+## unexpectedly", a SIGKILL rr had not sent), about one desktop value-origin
+## scenario run in 13. So the reaper leaves a traced descendant, and what is
+## under it, to its tracer.
 
 when defined(linux):
   import std/[exitprocs, os, posix, strutils]
@@ -70,15 +80,29 @@ when defined(linux):
       discard
     false
 
-  proc descendantsOf(procs: seq[ProcInfo]; pid: int): seq[int] =
+  proc comm(pid: int): string =
+    try: readFile("/proc/" & $pid & "/comm").strip
+    except CatchableError: "?"
+
+  proc descendantsOf(procs: seq[ProcInfo]; pid: int; sparingTraced = false): seq[int] =
+    ## Every process under `pid`. With `sparingTraced`, a traced one and what
+    ## is under it are left out: they are its tracer's.
     for p in procs:
       if p.ppid == pid:
-        result.add descendantsOf(procs, p.pid)
+        if sparingTraced and traced(p.pid): continue
+        result.add descendantsOf(procs, p.pid, sparingTraced)
         result.add p.pid
 
-  proc stop(procs: seq[ProcInfo]; pid: int) =
+  proc stop(procs: seq[ProcInfo]; pid: int; sparingTraced = false) =
     ## `pid` and everything under it, then collect `pid` (it is our child).
-    for d in descendantsOf(procs, pid):
+    ## With `sparingTraced`, a traced descendant is left to its tracer.
+    let under = descendantsOf(procs, pid, sparingTraced)
+    if sparingTraced:
+      # The reaper's stops are said, on stderr: a process a scenario's
+      # application needed and lost would otherwise die without a word.
+      stderr.writeLine "dvs: stopped the detached orphan " & $pid & " (" & comm(pid) &
+        ") and " & $under.len & " process(es) under it"
+    for d in under:
       discard kill(d.Pid, SIGKILL)
     discard kill(pid.Pid, SIGKILL)
     var status: cint
@@ -93,7 +117,7 @@ when defined(linux):
     let procs = allProcs()
     for p in procs:
       if p.ppid != me or p.session == mySession or traced(p.pid): continue
-      stop(procs, p.pid)
+      stop(procs, p.pid, sparingTraced = true)
 
   proc stopAllDescendants*() =
     ## At exit: nothing this process started is left running. Twice: a

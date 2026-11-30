@@ -82,6 +82,35 @@ proc runWithOrphans(dir: string): tuple[traced, untraced: string] =
     except CatchableError: discard
   (readFile(dir / "traced.state").strip, readFile(dir / "untraced.state").strip)
 
+proc runWithTracedChildOfOrphan(dir: string): tuple[parent, child: string] =
+  ## A backend that, before it starts, leaves an untraced orphan in a session
+  ## of its own whose child is traced by a process that stays (rr's replay,
+  ## going on in the fork of the checkpoint it has just killed). It waits past
+  ## several reaper passes, records which of the two are still running, and
+  ## becomes the backend.
+  let wrapper = dir / "backend.sh"
+  writeFile(wrapper, "#!/bin/bash\n" &
+    "python3 " & quoteShell(root / "tests/support/trace_orphan_child.py") & " " &
+      quoteShell(dir / "parent.pid") & " " & quoteShell(dir / "child.pid") & " &\n" &
+    "for i in $(seq 50); do [ -s " & quoteShell(dir / "child.pid") & " ] && break; sleep 0.1; done\n" &
+    "sleep 7\n" &
+    "for k in parent child; do p=$(cat " & quoteShell(dir) & "/$k.pid); " &
+      "if [ -d /proc/$p ] && ! grep -q '^State:.*Z' /proc/$p/status; then echo running; else echo gone; fi > " &
+      quoteShell(dir) & "/$k.state; done\n" &
+    "exec " & quoteShell(refapp) & "\n")
+  let log = dir / "run.log"
+  let code = execShellCmd(quoteShell(dvs) & " run " &
+    quoteShell(root / "conformance/scenarios/archive-from-keyboard.yaml") &
+    " --pack " & quoteShell(root / "conformance/pack/notes-app.pack.yaml") &
+    " --backend " & quoteShell("cmd:bash " & wrapper) &
+    " </dev/null >" & quoteShell(log) & " 2>&1")
+  check code == 0
+  if code != 0: echo readFile(log)
+  for k in ["parent", "child"]:
+    try: discard kill(parseInt(readFile(dir / (k & ".pid")).strip).Pid, SIGKILL)
+    except CatchableError: discard
+  (readFile(dir / "parent.state").strip, readFile(dir / "child.state").strip)
+
 when defined(linux):
   suite "an orphan reparented to dvs during the run":
     test "is left to its tracer when traced, and stopped when not":
@@ -93,6 +122,15 @@ when defined(linux):
       # detached orphan, so a traced one still running was spared by the rule.
       check untraced == "gone"
       check traced == "running"
+
+    test "is stopped without the traced process under it, which its tracer keeps":
+      let dir = getTempDir() / ("dvs-traced-child-" & $getpid())
+      createDir(dir)
+      defer: removeDir(dir)
+      let (parent, child) = runWithTracedChildOfOrphan(dir)
+      # The untraced parent is the control: the reaper ran and stopped it.
+      check parent == "gone"
+      check child == "running"
 
   suite "a backend's detached helper":
     test "is stopped when the run ends":
