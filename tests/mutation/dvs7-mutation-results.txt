@@ -1,100 +1,100 @@
-# dvs7 mutation results — 2026-11-29 07:17:53 +0200
+# dvs7 mutation results — 2026-11-29 22:14:47 +0200
 # kill command: just build test-recordings
-# clean run 101.8s; each arm's limit 305s; a TIMEOUT counts as killed (the clean run finished within half the limit)
+# clean run 138.7s; each arm's limit 416s; a TIMEOUT counts as killed (the clean run finished within half the limit)
 
-KILLED   C1       55.2s  retention keeping one run too few
+KILLED   C1       69.2s  retention keeping one run too few
            |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
            | error: Recipe `test-recordings` failed on line 67 with exit code 1
-KILLED   C2       57.1s  retention deleting a failure younger than the horizon
+KILLED   C2       63.2s  retention deleting a failure younger than the horizon
            |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
            | error: Recipe `test-recordings` failed on line 67 with exit code 1
-KILLED   C3       61.6s  a recording written outside the build directory
+KILLED   C3       63.4s  a recording written outside the build directory
            |   [FAILED] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
            | error: Recipe `test-recordings` failed on line 67 with exit code 1
-KILLED   C4       61.0s  a recording allowed into a shared state directory
+KILLED   C4       65.9s  a recording allowed into a shared state directory
            |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
            | error: Recipe `test-recordings` failed on line 67 with exit code 1
-KILLED   C5       73.3s  a volatile region ignored
+KILLED   C5       88.9s  a volatile region ignored
            |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
            | error: Recipe `test-recordings` failed on line 67 with exit code 1
-KILLED   C6       67.2s  a declared volatile region not masked
+KILLED   C6       63.2s  a declared volatile region not masked
            |   [FAILED] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
            | error: Recipe `test-recordings` failed on line 67 with exit code 1
-KILLED   C7       66.6s  the machine's time in a deterministic timeline
+KILLED   C7       71.3s  the machine's time in a deterministic timeline
            |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
            | error: Recipe `test-recordings` failed on line 67 with exit code 1
-KILLED   C8       72.1s  a citation resolved without its capture name
+KILLED   C8       74.9s  a citation resolved without its capture name
            |   [FAILED] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
            | error: Recipe `test-recordings` failed on line 67 with exit code 1
-KILLED   C9       68.5s  a lane passing an unexpected unsupported
+KILLED   C9       64.1s  a lane passing an unexpected unsupported
            |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
            | error: Recipe `test-recordings` failed on line 67 with exit code 1
-KILLED   C10      72.3s  a failure bundle without the backend's log
+KILLED   C10      71.3s  a failure bundle without the backend's log
            |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
            | error: Recipe `test-recordings` failed on line 67 with exit code 1
-KILLED   C11      71.1s  a passing run's captures deleted with its recording
+KILLED   C11      72.2s  a passing run's captures deleted with its recording
            |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
            | error: Recipe `test-recordings` failed on line 67 with exit code 1
-KILLED   C12      77.1s  a passing run's recording kept beside its captures
+KILLED   C12      73.2s  a passing run's recording kept beside its captures
            |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
            | error: Recipe `test-recordings` failed on line 67 with exit code 1
-KILLED   C13      75.5s  a stage call's limit ignored
+KILLED   C13      92.3s  a stage call's limit ignored
            |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
            | error: Recipe `test-recordings` failed on line 67 with exit code 1
-KILLED   C14      73.0s  the stage not given its time limit
+KILLED   C14      84.8s  the stage not given its time limit
            |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
            | error: Recipe `test-recordings` failed on line 67 with exit code 1
-KILLED   C15      76.7s  a lane's stage-timeout ignored
+KILLED   C15     100.6s  a lane's stage-timeout ignored
            |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
            | error: Recipe `test-recordings` failed on line 67 with exit code 1
-KILLED   C16      73.1s  reported progress ignored: the settle fails at the settle timeout, as the fixed bound did
+KILLED   C16      81.0s  reported progress ignored: the settle fails at the settle timeout, as the fixed bound did
            |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
            | error: Recipe `test-recordings` failed on line 67 with exit code 1
-KILLED   C17     139.7s  no settle cap: an application still changing is waited on without end
+KILLED   C17     155.0s  no settle cap: an application still changing is waited on without end
            |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
            | error: Recipe `test-recordings` failed on line 67 with exit code 1
-KILLED   C18      78.7s  a backend's reported progress dropped by the JSON-lines client
+KILLED   C18      86.4s  a backend's reported progress dropped by the JSON-lines client
            |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
            | error: Recipe `test-recordings` failed on line 67 with exit code 1
-KILLED   C19      67.0s  a lane's settle-cap ignored
+KILLED   C19      73.4s  a lane's settle-cap ignored
            |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
            | error: Recipe `test-recordings` failed on line 67 with exit code 1
-KILLED   C20      63.9s  the backend's reading of a settle dropped by the JSON-lines client
+KILLED   C20      63.5s  the backend's reading of a settle dropped by the JSON-lines client
            |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
            | error: Recipe `test-recordings` failed on line 67 with exit code 1
-KILLED   C21      77.5s  the settle cap's message ignoring what the backend last saw
+KILLED   C21      96.1s  the settle cap's message ignoring what the backend last saw
            |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
            | error: Recipe `test-recordings` failed on line 67 with exit code 1
-KILLED   C22      77.3s  a check still in flight at a wait's deadline passing the wait (the overrun ignored)
+KILLED   C22      89.1s  a check still in flight at a wait's deadline passing the wait (the overrun ignored)
            |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
            | error: Recipe `test-recordings` failed on line 67 with exit code 1
-KILLED   C23      81.1s  a quantifier reading every child before it decides (some/every/none not lazy)
+KILLED   C23      86.0s  a quantifier reading every child before it decides (some/every/none not lazy)
            |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
            | error: Recipe `test-recordings` failed on line 67 with exit code 1
-KILLED   C24      84.8s  a count compared with a number reading every child
+KILLED   C24      80.9s  a count compared with a number reading every child
            |   [OK] a citation resolves to the capture the named step produced
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
            | error: Recipe `test-recordings` failed on line 67 with exit code 1

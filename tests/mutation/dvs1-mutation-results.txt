@@ -1,81 +1,82 @@
-# dvs1 mutation results — 2026-11-28 10:10:41 +0200
+# dvs1 mutation results — 2026-11-30 00:21:19 +0200
 # kill command: just test
+# clean run 548.1s; each arm's limit 1644s; a TIMEOUT counts as killed (the clean run finished within half the limit)
 
-KILLED   G1      229.5s  a modifier dropped from a parsed chord
-           | cp conformance/app/web/index.html $BUILD_DIR/web/index.html
+KILLED   G1       55.4s  a modifier dropped from a parsed chord
+           |   [OK] signatures
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_grammar'
-           | error: Recipe `test-unit` failed on line 48 with exit code 1
-KILLED   G2      100.2s  Mod resolved to the wrong platform key
-           | cp conformance/app/web/index.html $BUILD_DIR/web/index.html
+           | error: Recipe `test-unit` failed on line 52 with exit code 1
+KILLED   G2       78.6s  Mod resolved to the wrong platform key
+           |   [OK] signatures
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_grammar'
-           | error: Recipe `test-unit` failed on line 48 with exit code 1
-KILLED   G3       51.1s  a locator key parsed as an ordinal
-           | cp conformance/app/web/index.html $BUILD_DIR/web/index.html
+           | error: Recipe `test-unit` failed on line 52 with exit code 1
+KILLED   G3       72.0s  a locator key parsed as an ordinal
+           |   [OK] signatures
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_grammar'
-           | error: Recipe `test-unit` failed on line 48 with exit code 1
-KILLED   S1      142.3s  the version check removed
-           | DVS_BIN=$BUILD_DIR/bin/dvs nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_cli -o:$BUILD_DIR/test-bin
+           | error: Recipe `test-unit` failed on line 52 with exit code 1
+KILLED   S1       70.5s  the version check removed
+           |   [OK] prints the published schemas
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_cli'
-           | error: Recipe `test-cli` failed on line 53 with exit code 1
-KILLED   S2      142.0s  L1: an unknown step key accepted
-           | DVS_BIN=$BUILD_DIR/bin/dvs nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_cli -o:$BUILD_DIR/test-bin
+           | error: Recipe `test-cli` failed on line 57 with exit code 1
+KILLED   S2       68.1s  L1: an unknown step key accepted
+           |   [OK] prints the published schemas
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_cli'
-           | error: Recipe `test-cli` failed on line 53 with exit code 1
-KILLED   S3      173.9s  L1: a stage call in steps no longer named as one
-           | DVS_BIN=$BUILD_DIR/bin/dvs nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_cli -o:$BUILD_DIR/test-bin
+           | error: Recipe `test-cli` failed on line 57 with exit code 1
+KILLED   S3       69.5s  L1: a stage call in steps no longer named as one
+           |   [OK] prints the published schemas
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_cli'
-           | error: Recipe `test-cli` failed on line 53 with exit code 1
-KILLED   L2      160.3s  L2: a locator key that is not a declared key accepted
-           | DVS_BIN=$BUILD_DIR/bin/dvs nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_cli -o:$BUILD_DIR/test-bin
+           | error: Recipe `test-cli` failed on line 57 with exit code 1
+KILLED   L2       85.8s  L2: a locator key that is not a declared key accepted
+           |   [OK] prints the published schemas
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_cli'
-           | error: Recipe `test-cli` failed on line 53 with exit code 1
-KILLED   L2p      95.5s  L2: an undeclared property observed
-           | DVS_BIN=$BUILD_DIR/bin/dvs nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_cli -o:$BUILD_DIR/test-bin
+           | error: Recipe `test-cli` failed on line 57 with exit code 1
+KILLED   L2p      89.7s  L2: an undeclared property observed
+           |   [OK] prints the published schemas
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_cli'
-           | error: Recipe `test-cli` failed on line 53 with exit code 1
-KILLED   L3      156.4s  L3: the affordance check removed
-           | DVS_BIN=$BUILD_DIR/bin/dvs nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_cli -o:$BUILD_DIR/test-bin
+           | error: Recipe `test-cli` failed on line 57 with exit code 1
+KILLED   L3       80.0s  L3: the affordance check removed
+           |   [OK] prints the published schemas
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_cli'
-           | error: Recipe `test-cli` failed on line 53 with exit code 1
-KILLED   L4       99.7s  L4: an ordinal accepted without a warning
-           | DVS_BIN=$BUILD_DIR/bin/dvs nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_cli -o:$BUILD_DIR/test-bin
+           | error: Recipe `test-cli` failed on line 57 with exit code 1
+KILLED   L4       65.6s  L4: an ordinal accepted without a warning
+           |   [OK] prints the published schemas
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_cli'
-           | error: Recipe `test-cli` failed on line 53 with exit code 1
-KILLED   L5       50.2s  L5: the settle condition inverted
-           | DVS_BIN=$BUILD_DIR/bin/dvs nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_cli -o:$BUILD_DIR/test-bin
+           | error: Recipe `test-cli` failed on line 57 with exit code 1
+KILLED   L5       44.6s  L5: the settle condition inverted
+           |   [OK] prints the published schemas
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_cli'
-           | error: Recipe `test-cli` failed on line 53 with exit code 1
+           | error: Recipe `test-cli` failed on line 57 with exit code 1
 KILLED   L6       45.9s  L6: a dwell before an observation not warned
-           | DVS_BIN=$BUILD_DIR/bin/dvs nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_cli -o:$BUILD_DIR/test-bin
+           |   [OK] prints the published schemas
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_cli'
-           | error: Recipe `test-cli` failed on line 53 with exit code 1
-KILLED   L7       74.2s  L7: an undeclared sync condition accepted
-           | DVS_BIN=$BUILD_DIR/bin/dvs nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_cli -o:$BUILD_DIR/test-bin
+           | error: Recipe `test-cli` failed on line 57 with exit code 1
+KILLED   L7       71.3s  L7: an undeclared sync condition accepted
+           |   [OK] prints the published schemas
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_cli'
-           | error: Recipe `test-cli` failed on line 53 with exit code 1
-KILLED   L8       69.4s  L8: an extension step without its backend accepted
-           | DVS_BIN=$BUILD_DIR/bin/dvs nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_cli -o:$BUILD_DIR/test-bin
+           | error: Recipe `test-cli` failed on line 57 with exit code 1
+KILLED   L8       76.3s  L8: an extension step without its backend accepted
+           |   [OK] prints the published schemas
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_cli'
-           | error: Recipe `test-cli` failed on line 53 with exit code 1
-KILLED   L9       52.1s  L9: a dangling narration anchor accepted
-           | DVS_BIN=$BUILD_DIR/bin/dvs nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_cli -o:$BUILD_DIR/test-bin
+           | error: Recipe `test-cli` failed on line 57 with exit code 1
+KILLED   L9       64.4s  L9: a dangling narration anchor accepted
+           |   [OK] prints the published schemas
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_cli'
-           | error: Recipe `test-cli` failed on line 53 with exit code 1
-KILLED   L10      83.2s  L10: a role named like a keyword accepted
-           | DVS_BIN=$BUILD_DIR/bin/dvs nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_cli -o:$BUILD_DIR/test-bin
+           | error: Recipe `test-cli` failed on line 57 with exit code 1
+KILLED   L10      76.3s  L10: a role named like a keyword accepted
+           |   [OK] prints the published schemas
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_cli'
-           | error: Recipe `test-cli` failed on line 53 with exit code 1
-KILLED   L11      84.8s  L11: a flow violating L1 accepted
-           | DVS_BIN=$BUILD_DIR/bin/dvs nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_cli -o:$BUILD_DIR/test-bin
+           | error: Recipe `test-cli` failed on line 57 with exit code 1
+KILLED   L11      67.8s  L11: a flow violating L1 accepted
+           |   [OK] prints the published schemas
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_cli'
-           | error: Recipe `test-cli` failed on line 53 with exit code 1
-KILLED   L12      98.4s  L12: duplicate capture names accepted
-           | DVS_BIN=$BUILD_DIR/bin/dvs nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_cli -o:$BUILD_DIR/test-bin
+           | error: Recipe `test-cli` failed on line 57 with exit code 1
+KILLED   L12      89.0s  L12: duplicate capture names accepted
+           |   [OK] prints the published schemas
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_cli'
-           | error: Recipe `test-cli` failed on line 53 with exit code 1
-KILLED   SC1     103.2s  the published schema's steps relaxed to accept unknown keys
-           | DVS_BIN=$BUILD_DIR/bin/dvs nim c -r --hints:off --styleCheck:usages --styleCheck:error --path:src --nimcache:$BUILD_DIR/nimcache/test_cli -o:$BUILD_DIR/test-bin
-           | python3 tests/schema_agreement.py $BUILD_DIR/bin/dvs
-           | error: Recipe `test-schema-agreement` failed on line 79 with exit code 1
+           | error: Recipe `test-cli` failed on line 57 with exit code 1
+KILLED   SC1     117.4s  the published schema's steps relaxed to accept unknown keys
+           | FAIL tests/schema/invalid/unknown-step-key.yaml: schema says valid (), parser says invalid (unknown step key 'colour' (actions: key, chord, type, press, release
+           | schema agreement: 47 valid, 62 invalid, 4 not YAML, 4 refused by name; 2 disagreement(s)
+           | error: Recipe `test-schema-agreement` failed on line 83 with exit code 1
 
 19/19 killed, 0 survived
