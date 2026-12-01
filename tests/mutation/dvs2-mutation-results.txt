@@ -1,98 +1,122 @@
-# dvs2 mutation results — 2026-11-30 23:08:55 +0200
+# dvs2 mutation results — 2026-12-01 10:29:25 +0200
 # kill command: just test
-# clean run 707.2s; each arm's limit 2122s; a TIMEOUT counts as killed (the clean run finished within half the limit)
+# clean run 800.4s; each arm's limit 2400s; a TIMEOUT counts as killed (the clean run finished within half the limit)
 
-KILLED   R1      191.9s  the capability check moved after the stage
+KILLED   R1      378.6s  the capability check moved after the stage
            |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
            | error: Recipe `test-runner` failed on line 61 with exit code 1
-KILLED   R2      203.5s  the stage channel left open
+KILLED   R2      311.1s  the stage channel left open
            |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
            | error: Recipe `test-runner` failed on line 61 with exit code 1
-KILLED   R3      203.4s  the implicit settled removed
+KILLED   R3      355.5s  the implicit settled removed
            |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
            | error: Recipe `test-runner` failed on line 61 with exit code 1
-KILLED   R4      202.6s  a matcher's verdict inverted
-           |   [OK] the stage channel closes: a stage call after end-stage is refused
-           | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 61 with exit code 1
-KILLED   R5       58.3s  a geometry relation's comparison swapped
-           |            ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-           | FileNotFoundError: [Errno 2] No such file or directory: '/tmp/nix-shell.tyipkQ/engine-test-fycir7ch/scratch-mutation-results.txt'
+KILLED   R4      123.8s  a matcher's verdict inverted
+           | ok   and it changes nothing: the planted line is left for the reader to see
+           | ok   a stale harness names the changed file and says to check git diff first
            | error: Recipe `test-mutation-engine` failed on line 45 with exit code 1
-KILLED   R6      255.2s  unsupported reported as passed
+KILLED   R5      447.4s  a geometry relation's comparison swapped
            |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
            | error: Recipe `test-runner` failed on line 61 with exit code 1
-KILLED   R7      212.5s  a wait that passes on timeout
+KILLED   R6      239.1s  unsupported reported as passed
            |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
            | error: Recipe `test-runner` failed on line 61 with exit code 1
-KILLED   R8      255.2s  dwell enacted in fast mode
+KILLED   R7      146.1s  a wait that passes on timeout
+           | ok   and it changes nothing: the planted line is left for the reader to see
+           | ok   a stale harness names the changed file and says to check git diff first
+           | error: Recipe `test-mutation-engine` failed on line 45 with exit code 1
+KILLED   R8      112.7s  dwell enacted in fast mode
+           |            ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+           | FileNotFoundError: [Errno 2] No such file or directory: '/tmp/nix-shell.3ZdJqR/engine-test-7a27sz8i/scratch-mutation-results.txt'
+           | error: Recipe `test-mutation-engine` failed on line 45 with exit code 1
+KILLED   R9      389.8s  the pacing seed ignored
            |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
            | error: Recipe `test-runner` failed on line 61 with exit code 1
-KILLED   R9      242.5s  the pacing seed ignored
-           |   [OK] the stage channel closes: a stage call after end-stage is refused
-           | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 61 with exit code 1
-KILLED   R10      87.9s  a named assertion's quantifier always true
+KILLED   R10     126.5s  a named assertion's quantifier always true
            |   [OK] count compared with a number reads at most one child more than the number
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_predicates'
            | error: Recipe `test-unit` failed on line 52 with exit code 1
-KILLED   R11     291.9s  absent no longer observed
+KILLED   R11     307.6s  absent no longer observed
            |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
            | error: Recipe `test-runner` failed on line 61 with exit code 1
-KILLED   R12     186.6s  the side-effect probe of reads disabled
+KILLED   R12     120.0s  the side-effect probe of reads disabled
+           |            ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+           | FileNotFoundError: [Errno 2] No such file or directory: '/tmp/nix-shell.3ZdJqR/engine-test-h0mglr0h/scratch-mutation-results.txt'
+           | error: Recipe `test-mutation-engine` failed on line 45 with exit code 1
+KILLED   J1       96.0s  a response to another request accepted
+           |            ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+           | FileNotFoundError: [Errno 2] No such file or directory: '/tmp/nix-shell.3ZdJqR/engine-test-hvone273/scratch-mutation-results.txt'
+           | error: Recipe `test-mutation-engine` failed on line 45 with exit code 1
+KILLED   J2       91.3s  a backend's exit read as an empty answer
+           | ok   and it changes nothing: the planted line is left for the reader to see
+           | ok   a stale harness names the changed file and says to check git diff first
+           | error: Recipe `test-mutation-engine` failed on line 45 with exit code 1
+KILLED   J3      609.9s  a call's own limit caps the run's DVS_BACKEND_TIMEOUT_MS
            |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
            | error: Recipe `test-runner` failed on line 61 with exit code 1
-KILLED   J1      181.5s  a response to another request accepted
+KILLED   A1       84.3s  the backend accepts stage calls after end-stage
+           | ok   and it changes nothing: the planted line is left for the reader to see
+           | ok   a stale harness names the changed file and says to check git diff first
+           | error: Recipe `test-mutation-engine` failed on line 45 with exit code 1
+KILLED   I1      106.8s  the input timeline ignores where the backend says a pointer action landed
+           |            ~~~~~~^^
+           | ProcessLookupError: [Errno 3] No such process
+           | error: Recipe `test-mutation-engine` failed on line 45 with exit code 1
+KILLED   I2      290.1s  a chord's letter named as typed, not as a person reads it (Ctrl+k)
+           |   [OK] steps that send nothing note nothing
+           | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_inputs'
+           | error: Recipe `test-runner` failed on line 62 with exit code 1
+KILLED   I3      256.7s  typed characters noted without their key delays
+           |   [OK] steps that send nothing note nothing
+           | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_inputs'
+           | error: Recipe `test-runner` failed on line 62 with exit code 1
+KILLED   I4      278.2s  a path's moves not bent onto where its action landed
            |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
            | error: Recipe `test-runner` failed on line 61 with exit code 1
-KILLED   J2      185.7s  a backend's exit read as an empty answer
-           |   [OK] the stage channel closes: a stage call after end-stage is refused
-           | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 61 with exit code 1
-KILLED   J3      248.4s  a call's own limit caps the run's DVS_BACKEND_TIMEOUT_MS
-           |   [OK] the stage channel closes: a stage call after end-stage is refused
-           | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 61 with exit code 1
-KILLED   A1      249.0s  the backend accepts stage calls after end-stage
-           |   [FAILED] the stage channel closes: a stage call after end-stage is refused
-           | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 61 with exit code 1
-KILLED   N1      103.2s  a double-click timed on the handling clock, not the window system's
-           |   [OK] a wheel notch is its press, and a release reported for it is not a second notch
-           | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_notes_core'
-           | error: Recipe `test-unit` failed on line 52 with exit code 1
-KILLED   K1      255.0s  a backend's children call ignored: a predicate locates and reads each child
-           |   [OK] the stage channel closes: a stage call after end-stage is refused
-           | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 61 with exit code 1
-KILLED   K2       77.6s  a children read that takes children of every role
+KILLED   R10      74.4s  the next path planned from the target's centre, not where the action landed
+           | ok   and it changes nothing: the planted line is left for the reader to see
+           | ok   a stale harness names the changed file and says to check git diff first
+           | error: Recipe `test-mutation-engine` failed on line 45 with exit code 1
+KILLED   J4       98.5s  the JSON-lines host drops a backend's delivered positions
+           |            ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+           | FileNotFoundError: [Errno 2] No such file or directory: '/tmp/nix-shell.3ZdJqR/engine-test-ogqzag5y/scratch-mutation-results.txt'
+           | error: Recipe `test-mutation-engine` failed on line 45 with exit code 1
+KILLED   N1      112.6s  a double-click timed on the handling clock, not the window system's
+           |            ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+           | FileNotFoundError: [Errno 2] No such file or directory: '/tmp/nix-shell.3ZdJqR/engine-test-9pxp6vz2/scratch-mutation-results.txt'
+           | error: Recipe `test-mutation-engine` failed on line 45 with exit code 1
+KILLED   K1      212.0s  a backend's children call ignored: a predicate locates and reads each child
+           | ok   and it changes nothing: the planted line is left for the reader to see
+           | ok   a stale harness names the changed file and says to check git diff first
+           | error: Recipe `test-mutation-engine` failed on line 45 with exit code 1
+KILLED   K2      254.8s  a children read that takes children of every role
            |   [OK] at most the limit, and truncated when there were more
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_surface'
            | error: Recipe `test-unit` failed on line 52 with exit code 1
-KILLED   N2       82.7s  a wheel notch's release taken as a second notch
-           |   [FAILED] a wheel notch is its press, and a release reported for it is not a second notch
-           | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_notes_core'
-           | error: Recipe `test-unit` failed on line 52 with exit code 1
-KILLED   W1      106.0s  wheel until does not stop when its observation holds: it turns on to the limit
+KILLED   N2      151.9s  a wheel notch's release taken as a second notch
            |            ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-           | FileNotFoundError: [Errno 2] No such file or directory: '/tmp/nix-shell.tyipkQ/engine-test-qnb6zbjq/scratch-mutation-results.txt'
+           | FileNotFoundError: [Errno 2] No such file or directory: '/tmp/nix-shell.3ZdJqR/engine-test-9kfcr82d/scratch-mutation-results.txt'
            | error: Recipe `test-mutation-engine` failed on line 45 with exit code 1
-KILLED   W2      335.0s  wheel until turns one notch past its limit
+KILLED   W1      259.1s  wheel until does not stop when its observation holds: it turns on to the limit
+           |            ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+           | FileNotFoundError: [Errno 2] No such file or directory: '/tmp/nix-shell.3ZdJqR/engine-test-8b9smx5q/scratch-mutation-results.txt'
+           | error: Recipe `test-mutation-engine` failed on line 45 with exit code 1
+KILLED   W2      575.9s  wheel until turns one notch past its limit
            |   [OK] the stage channel closes: a stage call after end-stage is refused
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
            | error: Recipe `test-runner` failed on line 61 with exit code 1
-KILLED   W3      325.2s  wheel until turns a notch before its first check, even when it already holds
-           |   [OK] the stage channel closes: a stage call after end-stage is refused
-           | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 61 with exit code 1
+KILLED   W3      222.8s  wheel until turns a notch before its first check, even when it already holds
+           | ok   and it changes nothing: the planted line is left for the reader to see
+           | ok   a stale harness names the changed file and says to check git diff first
+           | error: Recipe `test-mutation-engine` failed on line 45 with exit code 1
 
-23/23 killed, 0 survived
+29/29 killed, 0 survived
