@@ -17,6 +17,14 @@ run finished well inside the limit (at most half of it); otherwise the limit
 says nothing about the arm, and TIMEOUT counts as survived. The results file
 says which.
 
+An arm is planted only while a marker beside the harness
+(`<name>-mutation-planted.json`) names it, its file and the file's original
+text. SIGTERM, SIGINT and SIGHUP end the grade the way an error does: the arm's
+process tree is ended, the subject restored and the marker removed, and the
+grade fails. A grade ended with no chance to restore (SIGKILL, a lost host)
+leaves the marker, and the next grade refuses to start until the reader has
+restored the file and removed it.
+
 The subject files' SHA-256 are recorded beside the harness
 (`<name>-mutation-control.sha256`); a grading run refuses to start when a
 subject changed since they were recorded, because an arm's needle may then no
@@ -27,6 +35,7 @@ longer mean what it meant.
     run-dvsN-mutations.py [--only=ID,...]           grade (writes <name>-mutation-results.txt)
 """
 import hashlib
+import json
 import re
 import os
 import signal
@@ -86,6 +95,21 @@ def kill_session(sid: int):
             pass
 
 
+class Interrupted(BaseException):
+    """A grade ended by SIGTERM, SIGINT or SIGHUP; raised from the handler so
+    that every `finally` runs (the planted arm restored) before the exit."""
+    def __init__(self, signum: int):
+        super().__init__(signal.Signals(signum).name)
+        self.signum = signum
+
+
+def _interrupted(signum, frame):
+    # a second signal must not cut the restore short: ignore them from here on
+    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(sig, signal.SIG_IGN)
+    raise Interrupted(signum)
+
+
 def run_limited(kill: list, root: Path, env: dict, limit_s: float):
     """The kill command in a session of its own, its output in files (not
     pipes, which a surviving process would hold open), ended with its whole
@@ -99,6 +123,11 @@ def run_limited(kill: list, root: Path, env: dict, limit_s: float):
             code = p.wait(timeout=limit_s)
         except subprocess.TimeoutExpired:
             code = None
+        except BaseException:
+            # a signal or an error while it runs: nothing it started outlives us
+            kill_session(p.pid)
+            p.wait()
+            raise
         dt = time.time() - t0
         # whatever the command left behind goes too, timed out or not
         kill_session(p.pid)
@@ -127,6 +156,17 @@ def main(name: str, root: Path, arms: list, kill: list):
     here = Path(sys.argv[0]).resolve().parent
     control = here / f"{name}-mutation-control.sha256"
     results = here / f"{name}-mutation-results.txt"
+    marker = here / f"{name}-mutation-planted.json"
+    if marker.exists():
+        try:
+            left = json.loads(marker.read_text())
+        except ValueError:
+            left = {}
+        sys.exit(f"an arm was left planted by a grade that was killed: arm {left.get('arm', '?')} "
+                 f"in {left.get('file', '?')}. Restore the file (its original text is in "
+                 f"{marker.name}, or `git checkout -- {left.get('file', '<file>')}`), check "
+                 f"`git diff` shows nothing planted, then remove {marker.name}; nothing is "
+                 "graded until then")
     subjects = sorted({a.file for a in arms})
     args = sys.argv[1:]
     only = None
@@ -154,9 +194,24 @@ def main(name: str, root: Path, arms: list, kill: list):
     recorded = dict(reversed(l.split("  ", 1)) for l in control.read_text().splitlines())
     stale = [s for s in subjects if recorded.get(s) != sha(root / s)]
     if stale:
-        sys.exit("stale harness: subjects changed since the control hashes were recorded: "
-                 + ", ".join(stale) + " (review the needles, then --record-control-hashes)")
+        sys.exit("stale harness: these subjects changed since the control hashes were "
+                 "recorded:\n" + "".join(f"  {s}\n" for s in stale) +
+                 "Check `git diff -- " + " ".join(stale) + "` first: a change you did not make "
+                 "may be an arm a killed grade left planted, and recording the hashes now "
+                 "would make it the control. Then review the needles and run "
+                 "--record-control-hashes.")
 
+    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(sig, _interrupted)
+    try:
+        _grade(name, root, arms, kill, subjects, recorded, results, marker, only)
+    except Interrupted as e:
+        print(f"grading ended by {e}: the subject is restored, nothing was graded to the end",
+              file=sys.stderr, flush=True)
+        sys.exit(128 + e.signum)
+
+
+def _grade(name, root, arms, kill, subjects, recorded, results, marker, only):
     build = tempfile.mkdtemp(prefix=f"{name}-mut-")
     env = dict(os.environ, BUILD_DIR=build)
     # the clean run: it must pass, and its time sets the arms' limit
@@ -182,6 +237,9 @@ def main(name: str, root: Path, arms: list, kill: list):
         saved = {a.file: path.read_text()}
         for r in a.restore:
             saved[r] = (root / r).read_text()
+        # the marker first: a grade killed after it plants the arm leaves it
+        marker.write_text(json.dumps({"arm": a.id, "file": a.file,
+                                      "original": saved[a.file]}) + "\n")
         try:
             path.write_text(saved[a.file].replace(a.old, a.new, 1))
             for cmd in a.pre:
@@ -190,6 +248,7 @@ def main(name: str, root: Path, arms: list, kill: list):
         finally:
             for f, text in saved.items():
                 (root / f).write_text(text)
+            marker.unlink(missing_ok=True)
         if code is None:
             verdict = "TIMEOUT"
             if not timeout_counts:
