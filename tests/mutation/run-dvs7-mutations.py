@@ -78,6 +78,14 @@ ARMS = [
     Arm("C24", E, "      while have <= n and env.children.childAt(p.lhs.countRole, have).isSome: inc have\n",
         "      have = min(env.children.countAll(p.lhs.countRole), n + 1)\n",
         "a count compared with a number reading every child"),
+    Arm("C25", REC, '    if (o.get.mode and Mode(0o002)) != Mode(0): return ""   # a directory everyone writes to\n',
+        "", "a user's directory under one everyone writes to (/var/tmp) taken as private"),
+    Arm("C26", REC, "    if o.get.uid == me and not shared: return at",
+        "    if not shared: return at", "another user's directory in /var taken as the user's own"),
+    Arm("C27", REC, "    let shared = (o.get.mode and Mode(0o022)) != Mode(0)",
+        "    let shared = false", "a directory the user shares with its group taken as private"),
+    Arm("C28", REC, "      if what == SharedSystem and ownPrivateDir(d, loc, me, statOf).len > 0: continue\n",
+        "", "a runner's private work directory under /var refused (no recording in CI)"),
 ]
 
 if __name__ == "__main__":

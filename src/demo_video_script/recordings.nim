@@ -5,7 +5,12 @@
 ## A run directory is `<build>/scenario-runs/<scenario>/<backend>/<run-id>/`.
 ## It is never the user's home directory, nor inside a shared configuration,
 ## state, data or cache directory: a recording may hold whatever was on screen,
-## and those directories are read by other programs and backed up.
+## and those directories are read by other programs and backed up. Nor is it
+## inside a shared system directory (/etc, /var, /usr, /nix, /opt), unless it
+## is inside a directory there that is the user's own: owned by the user,
+## writable by no one else, and reached through no directory everyone may
+## write to. A CI runner's private work directory (/var/lib/github-runner-work)
+## is such a directory; /var/tmp is not.
 ##
 ## Retention (decision D8): the last `runs` run directories per
 ## (scenario, backend), and every failed one younger than `failureDays`;
@@ -16,6 +21,7 @@
 ## produced the capture.
 
 import std/[json, os, strutils, times, algorithm, options]
+from std/posix import Stat, stat, geteuid, Uid, Mode, S_ISDIR
 
 type
   RetentionPolicy* = object
@@ -53,6 +59,8 @@ proc isInside(path, dir: string): bool =
   let d = dir.normalizedPath
   p == d or p.startsWith(d & DirSep)
 
+const SharedSystem = "a shared system directory"
+
 proc refusedLocations(): seq[(string, string)] =
   ## The directories a recording must not go into, and what each one is.
   let home = getHomeDir().normalizedPath
@@ -65,9 +73,41 @@ proc refusedLocations(): seq[(string, string)] =
     (xdg("XDG_DATA_HOME", ".local/share"), "the user's data directory"),
     (xdg("XDG_CACHE_HOME", ".cache"), "the user's cache directory")]
   for d in ["/etc", "/var", "/usr", "/nix", "/opt"]:
-    result.add (d, "a shared system directory")
+    result.add (d, SharedSystem)
 
-proc checkRunDir*(dir: string) =
+type
+  DirOwner* = object
+    uid*: Uid
+    mode*: Mode   ## the permission bits
+
+  DirStat* = proc (path: string): Option[DirOwner]
+    ## The owner and mode of an existing directory; none for anything else.
+
+proc statDir*(path: string): Option[DirOwner] =
+  var st: Stat
+  if stat(path.cstring, st) == 0 and S_ISDIR(st.st_mode):
+    result = some(DirOwner(uid: st.st_uid, mode: st.st_mode and Mode(0o7777)))
+
+proc ownPrivateDir*(dir, systemDir: string; me: Uid; statOf: DirStat = statDir): string =
+  ## The directory inside `systemDir`, on the way to `dir`, that is the user's
+  ## own: owned by `me`, writable by neither group nor others, and reached
+  ## from `systemDir` through no directory that others may write to. Empty
+  ## when there is none: then `dir` is in the shared system directory itself.
+  let d = dir.normalizedPath
+  let top = systemDir.normalizedPath
+  if not d.startsWith(top & DirSep): return ""
+  var at = top
+  for part in d[top.len + 1 .. ^1].split(DirSep):
+    if part.len == 0: continue
+    at = at / part
+    let o = statOf(at)
+    if o.isNone: return ""                    # not there (yet): nothing proves it private
+    let shared = (o.get.mode and Mode(0o022)) != Mode(0)
+    if o.get.uid == me and not shared: return at
+    if (o.get.mode and Mode(0o002)) != Mode(0): return ""   # a directory everyone writes to
+  ""
+
+proc checkRunDir*(dir: string; statOf: DirStat = statDir; me = geteuid()) =
   ## Raises `RunDirError` when a recording may not be written to `dir`.
   let d = dir.absolutePath.normalizedPath
   let home = getHomeDir().normalizedPath
@@ -76,8 +116,11 @@ proc checkRunDir*(dir: string) =
       ": it goes under the build directory (<build>/scenario-runs/…)")
   for (loc, what) in refusedLocations():
     if d.isInside(loc):
+      if what == SharedSystem and ownPrivateDir(d, loc, me, statOf).len > 0: continue
       raise newException(RunDirError, "a recording is not written inside " & what & " (" &
-        loc & "): it goes under the build directory (<build>/scenario-runs/…)")
+        loc & "): it goes under the build directory (<build>/scenario-runs/…)" &
+        (if what == SharedSystem: ", or a directory there that is your own (yours, " &
+           "writable by no one else, not under a directory everyone writes to)" else: ""))
 
 # --- retention -------------------------------------------------------------------------
 
