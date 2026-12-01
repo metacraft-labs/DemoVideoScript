@@ -36,9 +36,26 @@ build-web:
     nim js {{nim_flags}} -d:release --nimcache:{{build_dir}}/nimcache/notes-web -o:{{build_dir}}/web/notes_web.js conformance/app/notes_web.nim
     cp conformance/app/web/index.html {{build_dir}}/web/index.html
 
+# The release web page carries no test-only input hook (`-d:notesTestHooks`).
+check-release-web: build-web
+    bash tests/release_web_has_no_test_hook.sh {{build_dir}}/web/notes_web.js
+
+# A test build of the web page that handles its input one event every `ms`, as
+# a loaded host can (the hook `check-release-web` keeps out of releases).
+build-web-delayed ms="600":
+    @mkdir -p {{build_dir}}/web-delayed
+    nim js {{nim_flags}} -d:release -d:notesTestHooks -d:notesHandleDelayMs={{ms}} --nimcache:{{build_dir}}/nimcache/notes-web-delayed -o:{{build_dir}}/web-delayed/notes_web.js conformance/app/notes_web.nim
+    cp conformance/app/web/index.html {{build_dir}}/web-delayed/index.html
+
+# The web page in node over a minimal DOM: its pending-input count, and a
+# double-click, at once and with every input held 600 ms (tests/web_page_test.mjs).
+test-web-page: build-web (build-web-delayed "600")
+    node tests/web_page_test.mjs {{build_dir}}/web/notes_web.js
+    node tests/web_page_test.mjs {{build_dir}}/web-delayed/notes_web.js --held 600
+
 # Unit suites, the command-line suite against the built binary, and the
 # schema/parser agreement check against independent reference implementations.
-test: build test-mutation-engine test-unit test-cli test-schema-agreement test-neutrality-self test-neutrality test-runner test-recordings test-protocol test-conformance test-actions
+test: build check-release-web test-web-page test-mutation-engine test-unit test-cli test-schema-agreement test-neutrality-self test-neutrality test-runner test-recordings test-protocol test-conformance test-actions
 
 # The mutation engine's fail-safes: a red clean run, a hanging arm and its limit.
 test-mutation-engine:

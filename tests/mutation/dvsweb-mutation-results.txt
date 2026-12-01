@@ -1,0 +1,22 @@
+# dvsweb mutation results — 2026-12-02 03:38:08 +0200
+# kill command: just test-web-page
+# clean run 7.3s; each arm's limit 300s; a TIMEOUT counts as killed (the clean run finished within half the limit)
+
+KILLED   W1        7.2s  a double-click timed by when the page handled its clicks, not when they happened
+           | FAIL a double-click handled 600 ms per click apart opens the Rename dialog
+           | web-page: 1 check(s) failed
+           | error: Recipe `test-web-page` failed on line 54 with exit code 1
+KILLED   W2        5.2s  the page publishes no pending-input count (a binding's idle would read nothing)
+           | ok   a double-click opens the Rename dialog
+           | web-page: 1 check(s) failed
+           | error: Recipe `test-web-page` failed on line 53 with exit code 1
+KILLED   W3        5.4s  input held but not counted as pending (idle would hold before it is handled)
+           | FAIL a double-click handled 600 ms per click apart opens the Rename dialog
+           | web-page: 2 check(s) failed
+           | error: Recipe `test-web-page` failed on line 54 with exit code 1
+KILLED   W4        8.7s  handled input still counted as pending (idle would never hold)
+           | ok   a double-click handled 600 ms per click apart opens the Rename dialog
+           | web-page: 1 check(s) failed
+           | error: Recipe `test-web-page` failed on line 54 with exit code 1
+
+4/4 killed, 0 survived

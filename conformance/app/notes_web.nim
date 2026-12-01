@@ -13,6 +13,18 @@
 ## The page reads its notes from `window.DVS_FIXTURE` (a JSON string, set
 ## before the page loads), its size from the URL (`?w=60&h=16`) and its clock
 ## from `?clock=live|HH:MM:SS`.
+##
+## A pointer event carries the browser's own time for it (`timeStamp`), so a
+## double-click is timed by when its clicks happened, not by when the page got
+## round to handling them: on a loaded host a page can handle the second click
+## of a double-click later than the core's double-click interval.
+##
+## The page publishes on `#app` how many input events it has received and not
+## handled yet (`data-pending-input`): a binding's `idle` waits for 0. Input is
+## handled inside its DOM listener, so it is 0 whenever a script can read it;
+## a test build (`-d:notesTestHooks -d:notesHandleDelayMs=N`) handles its input
+## one event every N ms, as a loaded host can, and the count says so. A
+## release build carries no trace of that hook (`just check-release-web`).
 
 import std/[json, strutils]
 import std/dom except Element
@@ -40,6 +52,8 @@ proc evCtrl(e: Event): bool {.importjs: "#.ctrlKey".}
 proc evAlt(e: Event): bool {.importjs: "#.altKey".}
 proc evMeta(e: Event): bool {.importjs: "#.metaKey".}
 proc setHtml(e: dom.Element; s: cstring) {.importjs: "#.innerHTML = #".}
+proc evTimeStamp(e: Event): float {.importjs: "#.timeStamp".}
+proc setData(e: dom.Element; name, value: cstring) {.importjs: "#.setAttribute(#, #)".}
 
 const CellH = 20.0
 
@@ -111,7 +125,39 @@ proc buttonOf(code: int): MouseButton =
   of 2: mbRight
   else: mbNone
 
+var pendingInput = 0
+
+proc publishPending() =
+  document.getElementById("app").setData("data-pending-input", cstring($pendingInput))
+
+when defined(notesTestHooks):
+  const notesHandleDelayMs {.intdefine.} = 0
+  proc setTimeoutMs(f: proc () {.closure.}; ms: int) {.importjs: "setTimeout(#, #)".}
+  var testHookMarker = cstring"notesTestHooks: input held before handling"
+
+when defined(notesTestHooks):
+  var held: seq[InputEvent]
+
+  proc handleHeld() =
+    # one held event, then the next one `notesHandleDelayMs` later: a page that
+    # gets round to each input late, one after another, as on a loaded host
+    let ev = held[0]
+    held.delete(0)
+    app.handle(ev)
+    draw()
+    dec pendingInput
+    publishPending()
+    if held.len > 0: setTimeoutMs(handleHeld, notesHandleDelayMs)
+
 proc feed(ev: InputEvent) =
+  when defined(notesTestHooks):
+    if notesHandleDelayMs > 0:
+      testHookMarker = testHookMarker
+      inc pendingInput
+      publishPending()
+      held.add ev
+      if held.len == 1: setTimeoutMs(handleHeld, notesHandleDelayMs)
+      return
   app.handle(ev)
   draw()
 
@@ -119,7 +165,8 @@ proc onPointer(kind: EventKind): proc (e: Event) =
   result = proc (e: Event) =
     e.preventDefault()
     let (row, col) = cellOf(e)
-    var ev = InputEvent(kind: kind, row: row, col: col, mods: mods(e))
+    var ev = InputEvent(kind: kind, row: row, col: col, mods: mods(e),
+                        time: max(1'i64, int64(e.evTimeStamp - t0)))
     case kind
     of evPress, evRelease: ev.button = buttonOf(e.evButton)
     of evMove:
@@ -165,6 +212,7 @@ proc main() =
   root.addEventListener("wheel", onPointer(evWheel))
   root.addEventListener("contextmenu", proc (e: Event) = e.preventDefault())
   document.addEventListener("keydown", onKey)
+  publishPending()
   draw()
   setIntervalMs(proc () = draw(), 20)
 

@@ -107,6 +107,9 @@
                 shellcheck
                 # the upload-failed-runs action's test makes and decodes recordings
                 ffmpeg
+                # the conformance application's web page is tested in node, over a
+                # minimal DOM (tests/web_page_test.mjs)
+                nodejs
               ]
               # the conformance application's native-window build (notes-x11)
               ++ lib.optionals stdenv.isLinux [ xorg.libX11 ];

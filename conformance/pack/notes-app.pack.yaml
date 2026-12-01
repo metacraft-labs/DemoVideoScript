@@ -107,8 +107,12 @@ sync:
 
 flows:
   open-rename-dialog(title):
+    # the double-click's answer is read once the application says it has
+    # handled its input (`idle`), not after a time the dialog may or may not
+    # take to appear: on a loaded host a page can handle its input late
     - click: { at: 'note-list/note[title="${title}"]', count: 2 }
-    - wait: { until: { at: 'dialog[title="Rename"]', present: true } }
+    - wait: { until: idle }
+    - expect: { at: 'dialog[title="Rename"]', present: true }
   rename-note(title, to):
     - flow: open-rename-dialog
       with: { title: "${title}" }
