@@ -5,8 +5,9 @@
 ## backend over JSON lines) on real files; the retention check builds a run
 ## history of real directories with real timestamps.
 
-import std/[json, os, osproc, strutils, unittest, streams, strtabs, times, sequtils, algorithm, monotimes]
-from std/posix import kill, SIGKILL, Pid
+import std/[json, os, osproc, strutils, unittest, streams, strtabs, times, sequtils, algorithm, monotimes, options, tables]
+from std/posix import kill, SIGKILL, Pid, Uid, Mode
+import demo_video_script/recordings
 
 let root = currentSourcePath().parentDir.parentDir
 let bin = getEnv("DVS_BIN_DIR", root / "build/bin")
@@ -484,3 +485,60 @@ suite "documentation captures":
     check span["virtual"].getBool
     check span["fromMs"].getFloat == m["steps"][1]["virtualStartMs"].getFloat
     check span["toMs"].getFloat == m["steps"][3]["virtualEndMs"].getFloat
+
+# Where a recording may go inside a shared system directory: only inside a
+# directory there that is the user's own. A CI runner's private work
+# directory (/var/lib/github-runner-work, owned by the runner's user, 0755)
+# takes recordings; /var itself, /var/tmp (everyone's, sticky), a directory of
+# another user's and one the user shares with its group do not. The owners
+# and modes are given, so every case runs as any user.
+
+const ciUid = Uid(1001)
+const rootUid = Uid(0)
+
+proc fakeDirs(entries: openArray[(string, Uid, int)]): DirStat =
+  var t = initTable[string, DirOwner]()
+  for (p, u, m) in entries: t[p] = DirOwner(uid: u, mode: Mode(m))
+  result = proc (p: string): Option[DirOwner] =
+    if p in t: some(t[p]) else: none(DirOwner)
+
+let ciDirs = fakeDirs([("/var", rootUid, 0o755), ("/var/lib", rootUid, 0o755),
+                         ("/var/lib/github-runner-work", ciUid, 0o755),
+                         ("/var/lib/github-runner-work/app", ciUid, 0o755),
+                         ("/var/tmp", rootUid, 0o1777), ("/var/tmp/mine", ciUid, 0o700),
+                         ("/var/lib/other", Uid(1002), 0o755),
+                         ("/var/lib/shared", ciUid, 0o775),
+                         ("/var/lib/shared/inner", ciUid, 0o755),
+                         ("/etc", rootUid, 0o755)])
+
+proc refusalFor(dir: string): string =
+  try:
+    checkRunDir(dir, ciDirs, ciUid)
+    ""
+  except RunDirError as e: e.msg
+
+suite "recordings inside a shared system directory":
+  test "a ciDirs's private work directory takes recordings, at any depth":
+    check refusalFor("/var/lib/github-runner-work/app/build/scenario-runs/s/b/r") == ""
+    check ownPrivateDir("/var/lib/github-runner-work/app/build", "/var", ciUid, ciDirs) ==
+      "/var/lib/github-runner-work"
+
+  test "the shared system directory itself and its rootUid-owned directories do not":
+    for d in ["/var/runs", "/var/lib/runs", "/etc/runs"]:
+      check "a shared system directory" in refusalFor(d)
+
+  test "a directory of the user's under one everyone writes to does not":
+    check "a shared system directory (/var)" in refusalFor("/var/tmp/mine/runs")
+
+  test "another user's directory does not":
+    check "a shared system directory" in refusalFor("/var/lib/other/runs")
+
+  test "a directory the user shares with its group does not, but one of its own inside it does":
+    check "a shared system directory" in refusalFor("/var/lib/shared/runs")
+    check refusalFor("/var/lib/shared/inner/runs") == ""
+
+  test "a directory that is not there proves nothing":
+    check "a shared system directory" in refusalFor("/var/lib/absent/runs")
+
+  test "the refusal says what would be allowed":
+    check "a directory there that is your own" in refusalFor("/var/lib/runs")
