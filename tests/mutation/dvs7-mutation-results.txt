@@ -1,102 +1,118 @@
-# dvs7 mutation results — 2026-12-01 12:27:18 +0200
+# dvs7 mutation results — 2026-12-02 09:25:07 +0200
 # kill command: just build test-recordings
-# clean run 229.2s; each arm's limit 688s; a TIMEOUT counts as killed (the clean run finished within half the limit)
+# clean run 143.8s; each arm's limit 431s; a TIMEOUT counts as killed (the clean run finished within half the limit)
 
-KILLED   C1      125.6s  retention keeping one run too few
-           |   [OK] a citation resolves to the capture the named step produced
+KILLED   C1       64.1s  retention keeping one run too few
+           |   [OK] the refusal says what would be allowed
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 68 with exit code 1
-KILLED   C2       96.2s  retention deleting a failure younger than the horizon
-           |   [OK] a citation resolves to the capture the named step produced
+           | error: Recipe `test-recordings` failed on line 85 with exit code 1
+KILLED   C2       69.7s  retention deleting a failure younger than the horizon
+           |   [OK] the refusal says what would be allowed
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 68 with exit code 1
-KILLED   C3      101.9s  a recording written outside the build directory
-           |   [FAILED] a citation resolves to the capture the named step produced
+           | error: Recipe `test-recordings` failed on line 85 with exit code 1
+KILLED   C3       90.9s  a recording written outside the build directory
+           |   [OK] the refusal says what would be allowed
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 68 with exit code 1
-KILLED   C4      123.5s  a recording allowed into a shared state directory
-           |   [OK] a citation resolves to the capture the named step produced
+           | error: Recipe `test-recordings` failed on line 85 with exit code 1
+KILLED   C4       99.3s  a recording allowed into a shared state directory
+           |   [FAILED] the refusal says what would be allowed
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 68 with exit code 1
-KILLED   C5      204.1s  a volatile region ignored
-           |   [OK] a citation resolves to the capture the named step produced
+           | error: Recipe `test-recordings` failed on line 85 with exit code 1
+KILLED   C5      168.3s  a volatile region ignored
+           |   [OK] the refusal says what would be allowed
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 68 with exit code 1
-KILLED   C6      158.2s  a declared volatile region not masked
-           |   [FAILED] a citation resolves to the capture the named step produced
+           | error: Recipe `test-recordings` failed on line 85 with exit code 1
+KILLED   C6      185.6s  a declared volatile region not masked
+           |   [OK] the refusal says what would be allowed
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 68 with exit code 1
-KILLED   C7      237.8s  the machine's time in a deterministic timeline
-           |   [OK] a citation resolves to the capture the named step produced
+           | error: Recipe `test-recordings` failed on line 85 with exit code 1
+KILLED   C7      159.3s  the machine's time in a deterministic timeline
+           |   [OK] the refusal says what would be allowed
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 68 with exit code 1
-KILLED   C8      241.9s  a citation resolved without its capture name
-           |   [FAILED] a citation resolves to the capture the named step produced
+           | error: Recipe `test-recordings` failed on line 85 with exit code 1
+KILLED   C8      126.3s  a citation resolved without its capture name
+           |   [OK] the refusal says what would be allowed
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 68 with exit code 1
-KILLED   C9      141.4s  a lane passing an unexpected unsupported
-           |   [OK] a citation resolves to the capture the named step produced
+           | error: Recipe `test-recordings` failed on line 85 with exit code 1
+KILLED   C9       86.4s  a lane passing an unexpected unsupported
+           |   [OK] the refusal says what would be allowed
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 68 with exit code 1
-KILLED   C10     151.7s  a failure bundle without the backend's log
-           |   [OK] a citation resolves to the capture the named step produced
+           | error: Recipe `test-recordings` failed on line 85 with exit code 1
+KILLED   C10      97.4s  a failure bundle without the backend's log
+           |   [OK] the refusal says what would be allowed
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 68 with exit code 1
-KILLED   C11     188.5s  a passing run's captures deleted with its recording
-           |   [OK] a citation resolves to the capture the named step produced
+           | error: Recipe `test-recordings` failed on line 85 with exit code 1
+KILLED   C11     104.0s  a passing run's captures deleted with its recording
+           |   [OK] the refusal says what would be allowed
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 68 with exit code 1
-KILLED   C12     331.8s  a passing run's recording kept beside its captures
-           |   [OK] a citation resolves to the capture the named step produced
+           | error: Recipe `test-recordings` failed on line 85 with exit code 1
+KILLED   C12     105.7s  a passing run's recording kept beside its captures
+           |   [OK] the refusal says what would be allowed
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 68 with exit code 1
-KILLED   C13     232.6s  a stage call's limit ignored
-           |   [OK] a citation resolves to the capture the named step produced
+           | error: Recipe `test-recordings` failed on line 85 with exit code 1
+KILLED   C13     133.6s  a stage call's limit ignored
+           |   [OK] the refusal says what would be allowed
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 68 with exit code 1
-KILLED   C14     206.1s  the stage not given its time limit
-           |   [OK] a citation resolves to the capture the named step produced
+           | error: Recipe `test-recordings` failed on line 85 with exit code 1
+KILLED   C14     116.9s  the stage not given its time limit
+           |   [OK] the refusal says what would be allowed
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 68 with exit code 1
-KILLED   C15     207.9s  a lane's stage-timeout ignored
-           |   [OK] a citation resolves to the capture the named step produced
+           | error: Recipe `test-recordings` failed on line 85 with exit code 1
+KILLED   C15     105.4s  a lane's stage-timeout ignored
+           |   [OK] the refusal says what would be allowed
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 68 with exit code 1
-KILLED   C16     602.5s  reported progress ignored: the settle fails at the settle timeout, as the fixed bound did
-           |   [OK] a citation resolves to the capture the named step produced
+           | error: Recipe `test-recordings` failed on line 85 with exit code 1
+KILLED   C16     105.6s  reported progress ignored: the settle fails at the settle timeout, as the fixed bound did
+           |   [OK] the refusal says what would be allowed
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 68 with exit code 1
-KILLED   C17     377.2s  no settle cap: an application still changing is waited on without end
-           |   [OK] a citation resolves to the capture the named step produced
+           | error: Recipe `test-recordings` failed on line 85 with exit code 1
+KILLED   C17     155.6s  no settle cap: an application still changing is waited on without end
+           |   [OK] the refusal says what would be allowed
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 68 with exit code 1
-KILLED   C18     175.7s  a backend's reported progress dropped by the JSON-lines client
-           |   [OK] a citation resolves to the capture the named step produced
+           | error: Recipe `test-recordings` failed on line 85 with exit code 1
+KILLED   C18     101.5s  a backend's reported progress dropped by the JSON-lines client
+           |   [OK] the refusal says what would be allowed
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 68 with exit code 1
-KILLED   C19     135.7s  a lane's settle-cap ignored
-           |   [OK] a citation resolves to the capture the named step produced
+           | error: Recipe `test-recordings` failed on line 85 with exit code 1
+KILLED   C19      88.2s  a lane's settle-cap ignored
+           |   [OK] the refusal says what would be allowed
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 68 with exit code 1
-KILLED   C20     112.3s  the backend's reading of a settle dropped by the JSON-lines client
-           |   [OK] a citation resolves to the capture the named step produced
+           | error: Recipe `test-recordings` failed on line 85 with exit code 1
+KILLED   C20      88.6s  the backend's reading of a settle dropped by the JSON-lines client
+           |   [OK] the refusal says what would be allowed
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 68 with exit code 1
-KILLED   C21     196.3s  the settle cap's message ignoring what the backend last saw
-           |   [OK] a citation resolves to the capture the named step produced
+           | error: Recipe `test-recordings` failed on line 85 with exit code 1
+KILLED   C21      85.6s  the settle cap's message ignoring what the backend last saw
+           |   [OK] the refusal says what would be allowed
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 68 with exit code 1
-KILLED   C22     186.6s  a check still in flight at a wait's deadline passing the wait (the overrun ignored)
-           |   [OK] a citation resolves to the capture the named step produced
+           | error: Recipe `test-recordings` failed on line 85 with exit code 1
+KILLED   C22      91.7s  a check still in flight at a wait's deadline passing the wait (the overrun ignored)
+           |   [OK] the refusal says what would be allowed
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 68 with exit code 1
-KILLED   C23     171.7s  a quantifier reading every child before it decides (some/every/none not lazy)
-           |   [OK] a citation resolves to the capture the named step produced
+           | error: Recipe `test-recordings` failed on line 85 with exit code 1
+KILLED   C23      94.9s  a quantifier reading every child before it decides (some/every/none not lazy)
+           |   [OK] the refusal says what would be allowed
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 68 with exit code 1
-KILLED   C24     207.0s  a count compared with a number reading every child
-           |   [OK] a citation resolves to the capture the named step produced
+           | error: Recipe `test-recordings` failed on line 85 with exit code 1
+KILLED   C24      85.2s  a count compared with a number reading every child
+           |   [OK] the refusal says what would be allowed
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
-           | error: Recipe `test-recordings` failed on line 68 with exit code 1
+           | error: Recipe `test-recordings` failed on line 85 with exit code 1
+KILLED   C25     120.7s  a user's directory under one everyone writes to (/var/tmp) taken as private
+           |   [OK] the refusal says what would be allowed
+           | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
+           | error: Recipe `test-recordings` failed on line 85 with exit code 1
+KILLED   C26      94.9s  another user's directory in /var taken as the user's own
+           |   [FAILED] the refusal says what would be allowed
+           | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
+           | error: Recipe `test-recordings` failed on line 85 with exit code 1
+KILLED   C27      76.8s  a directory the user shares with its group taken as private
+           |   [OK] the refusal says what would be allowed
+           | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
+           | error: Recipe `test-recordings` failed on line 85 with exit code 1
+KILLED   C28     121.7s  a runner's private work directory under /var refused (no recording in CI)
+           |   [OK] the refusal says what would be allowed
+           | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_recordings'
+           | error: Recipe `test-recordings` failed on line 85 with exit code 1
 
-24/24 killed, 0 survived
+28/28 killed, 0 survived
