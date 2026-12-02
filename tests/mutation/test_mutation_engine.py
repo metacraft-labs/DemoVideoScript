@@ -174,6 +174,36 @@ check(engine.arm_limit(1500.0) == (2400.0, False),
       "a 1500 s clean run: more than half the 2400 s cap, a TIMEOUT does not count")
 engine.ARM_FACTOR, engine.ARM_MIN_S, engine.ARM_TIMEOUT_S = saved
 
+# 2b. an orphan of the kill command that exits is reaped while the command
+#    still runs, so a suite that checks its child is gone sees it gone: the
+#    command forks a child that leaves a grandchild and exits at once; the
+#    grandchild exits too, and the command waits for `kill -0` to fail
+ORPHAN = r'''
+import os, sys, time
+r, w = os.pipe()
+if os.fork() == 0:
+    if os.fork() == 0:
+        os.write(w, str(os.getpid()).encode() + b"\n")
+        os._exit(0)
+    os._exit(0)
+os.wait()
+pid = int(os.read(r, 32).split()[0])
+for _ in range(6000):            # a cap that only ends a hang (60 s)
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        print("the orphan is gone")
+        sys.exit(0)
+    time.sleep(0.01)
+print("the orphan that exited is still there")
+sys.exit(1)
+'''
+engine.become_subreaper()
+code, out, _ = engine.run_limited([sys.executable, "-c", ORPHAN], Path(tempfile.gettempdir()),
+                                  dict(os.environ), CAP_S)
+check(code == 0 and "the orphan is gone" in out,
+      "an orphan of the command that exits is reaped while the command runs: " + out.strip())
+
 #    and end to end, decided whatever the clock says: with a factor of 1 and no
 #    floor the limit is the clean run's own time, which is always more than half
 #    the limit, so the hanging arm's TIMEOUT counts as survived

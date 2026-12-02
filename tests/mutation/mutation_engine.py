@@ -153,6 +153,34 @@ def become_subreaper():
         pass
 
 
+# The kill command runs under this small init: it is the child subreaper of
+# the command's tree and reaps every orphan that exits, at once, then exits
+# with the command's own status. Without it the orphans of a command that is
+# still running are reparented to the engine (a subreaper too, for the
+# daemons), which reaps nothing until the command ends: an exited orphan stays
+# a zombie, and a suite that checks its child is gone (`kill -0`) sees it
+# alive. The WebDriverIO arm's "an arm ended by its input closing leaves no
+# child running" failed only under the engine that way.
+_INIT = r"""
+import ctypes, os, signal, sys
+try:
+    ctypes.CDLL(None).prctl(36, 1, 0, 0, 0)   # PR_SET_CHILD_SUBREAPER (Linux)
+except (OSError, AttributeError):
+    pass
+pid = os.fork()
+if pid == 0:
+    os.execvp(sys.argv[1], sys.argv[1:])
+while True:
+    try:
+        w, status = os.wait()
+    except ChildProcessError:
+        sys.exit(1)
+    if w == pid:
+        code = os.waitstatus_to_exitcode(status)
+        sys.exit(code if code >= 0 else 128 - code)
+"""
+
+
 def kill_session(sid: int):
     """SIGKILL everything the kill command started: every process in its session
     `sid` (its process group and any that left the group, as a test that runs a
@@ -225,7 +253,8 @@ def run_limited(kill: list, root: Path, env: dict, limit_s: float):
     output, seconds)."""
     with tempfile.TemporaryFile() as out:
         t0 = time.time()
-        p = subprocess.Popen(kill, cwd=root, env=env, stdout=out, stderr=subprocess.STDOUT,
+        p = subprocess.Popen([sys.executable, "-c", _INIT, *kill], cwd=root, env=env,
+                             stdout=out, stderr=subprocess.STDOUT,
                              stdin=subprocess.DEVNULL, start_new_session=True)
         try:
             code = p.wait(timeout=limit_s)
