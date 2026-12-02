@@ -1,122 +1,122 @@
-# dvs2 mutation results — 2026-12-02 03:51:25 +0200
+# dvs2 mutation results — 2026-12-02 22:33:18 +0200
 # kill command: just test
-# clean run 769.2s; each arm's limit 2308s; a TIMEOUT counts as killed (the clean run finished within half the limit)
+# clean run 853.3s; each arm's limit 2400s; a TIMEOUT counts as killed (the clean run finished within half the limit)
 
-KILLED   R1      218.3s  the capability check moved after the stage
-           |   [OK] the stage channel closes: a stage call after end-stage is refused
+KILLED   R1      217.6s  the capability check moved after the stage
+           |   [OK] extension properties on root, beat and step pass through verbatim into manifest.json
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 78 with exit code 1
-KILLED   R2      199.8s  the stage channel left open
-           |   [OK] the stage channel closes: a stage call after end-stage is refused
+           | error: Recipe `test-runner` failed on line 80 with exit code 1
+KILLED   R2      218.7s  the stage channel left open
+           |   [OK] extension properties on root, beat and step pass through verbatim into manifest.json
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 78 with exit code 1
-KILLED   R3      319.7s  the implicit settled removed
-           |   [OK] the stage channel closes: a stage call after end-stage is refused
+           | error: Recipe `test-runner` failed on line 80 with exit code 1
+KILLED   R3      221.9s  the implicit settled removed
+           |   [OK] extension properties on root, beat and step pass through verbatim into manifest.json
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 78 with exit code 1
-KILLED   R4      243.7s  a matcher's verdict inverted
-           |   [OK] the stage channel closes: a stage call after end-stage is refused
+           | error: Recipe `test-runner` failed on line 80 with exit code 1
+KILLED   R4      232.8s  a matcher's verdict inverted
+           |   [FAILED] extension properties on root, beat and step pass through verbatim into manifest.json
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 78 with exit code 1
-KILLED   R5      181.5s  a geometry relation's comparison swapped
-           |   [OK] the stage channel closes: a stage call after end-stage is refused
+           | error: Recipe `test-runner` failed on line 80 with exit code 1
+KILLED   R5      252.9s  a geometry relation's comparison swapped
+           |   [OK] extension properties on root, beat and step pass through verbatim into manifest.json
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 78 with exit code 1
-KILLED   R6      204.7s  unsupported reported as passed
-           |   [OK] the stage channel closes: a stage call after end-stage is refused
+           | error: Recipe `test-runner` failed on line 80 with exit code 1
+KILLED   R6      235.6s  unsupported reported as passed
+           |   [OK] extension properties on root, beat and step pass through verbatim into manifest.json
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 78 with exit code 1
-KILLED   R7      221.6s  a wait that passes on timeout
-           |   [OK] the stage channel closes: a stage call after end-stage is refused
+           | error: Recipe `test-runner` failed on line 80 with exit code 1
+KILLED   R7      250.3s  a wait that passes on timeout
+           |   [OK] extension properties on root, beat and step pass through verbatim into manifest.json
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 78 with exit code 1
-KILLED   R8      118.3s  dwell enacted in fast mode
-           | ok   and it changes nothing: the planted line is left for the reader to see
-           | ok   a stale harness names the changed file and says to check git diff first
-           | error: Recipe `test-mutation-engine` failed on line 62 with exit code 1
-KILLED   R9      361.9s  the pacing seed ignored
-           |   [OK] the stage channel closes: a stage call after end-stage is refused
+           | error: Recipe `test-runner` failed on line 80 with exit code 1
+KILLED   R8      261.4s  dwell enacted in fast mode
+           |   [OK] extension properties on root, beat and step pass through verbatim into manifest.json
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 78 with exit code 1
-KILLED   R10      74.4s  a named assertion's quantifier always true
+           | error: Recipe `test-runner` failed on line 80 with exit code 1
+KILLED   R9      269.7s  the pacing seed ignored
+           |   [OK] extension properties on root, beat and step pass through verbatim into manifest.json
+           | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
+           | error: Recipe `test-runner` failed on line 80 with exit code 1
+KILLED   R10      93.4s  a named assertion's quantifier always true
            |   [OK] count compared with a number reads at most one child more than the number
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_predicates'
-           | error: Recipe `test-unit` failed on line 69 with exit code 1
-KILLED   R11     258.7s  absent no longer observed
-           |   [OK] the stage channel closes: a stage call after end-stage is refused
+           | error: Recipe `test-unit` failed on line 71 with exit code 1
+KILLED   R11     299.5s  absent no longer observed
+           |   [OK] extension properties on root, beat and step pass through verbatim into manifest.json
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 78 with exit code 1
-KILLED   R12      66.8s  the side-effect probe of reads disabled
-           | ok   and it changes nothing: the planted line is left for the reader to see
-           | ok   a stale harness names the changed file and says to check git diff first
-           | error: Recipe `test-mutation-engine` failed on line 62 with exit code 1
-KILLED   J1       81.4s  a response to another request accepted
-           | ok   and it changes nothing: the planted line is left for the reader to see
-           | ok   a stale harness names the changed file and says to check git diff first
-           | error: Recipe `test-mutation-engine` failed on line 62 with exit code 1
-KILLED   J2      112.8s  a backend's exit read as an empty answer
-           |            ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-           | FileNotFoundError: [Errno 2] No such file or directory: '../tmp/dvsren/nix-shell.M1qUHl/engine-test-es4yu95d/scratch-mutation-results.txt'
-           | error: Recipe `test-mutation-engine` failed on line 62 with exit code 1
-KILLED   J3      390.0s  a call's own limit caps the run's DVS_BACKEND_TIMEOUT_MS
-           |   [OK] the stage channel closes: a stage call after end-stage is refused
+           | error: Recipe `test-runner` failed on line 80 with exit code 1
+KILLED   R12     279.7s  the side-effect probe of reads disabled
+           |   [OK] extension properties on root, beat and step pass through verbatim into manifest.json
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 78 with exit code 1
-KILLED   A1      114.9s  the backend accepts stage calls after end-stage
-           | ok   and it changes nothing: the planted line is left for the reader to see
-           | ok   a stale harness names the changed file and says to check git diff first
-           | error: Recipe `test-mutation-engine` failed on line 62 with exit code 1
-KILLED   I1      257.4s  the input timeline ignores where the backend says a pointer action landed
-           |   [OK] the stage channel closes: a stage call after end-stage is refused
+           | error: Recipe `test-runner` failed on line 80 with exit code 1
+KILLED   J1      283.6s  a response to another request accepted
+           |   [OK] extension properties on root, beat and step pass through verbatim into manifest.json
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 78 with exit code 1
-KILLED   I2      242.5s  a chord's letter named as typed, not as a person reads it (Ctrl+k)
+           | error: Recipe `test-runner` failed on line 80 with exit code 1
+KILLED   J2      206.1s  a backend's exit read as an empty answer
+           |   [OK] extension properties on root, beat and step pass through verbatim into manifest.json
+           | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
+           | error: Recipe `test-runner` failed on line 80 with exit code 1
+KILLED   J3      208.0s  a call's own limit caps the run's DVS_BACKEND_TIMEOUT_MS
+           |   [OK] extension properties on root, beat and step pass through verbatim into manifest.json
+           | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
+           | error: Recipe `test-runner` failed on line 80 with exit code 1
+KILLED   A1      220.4s  the backend accepts stage calls after end-stage
+           |   [OK] extension properties on root, beat and step pass through verbatim into manifest.json
+           | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
+           | error: Recipe `test-runner` failed on line 80 with exit code 1
+KILLED   I1      219.1s  the input timeline ignores where the backend says a pointer action landed
+           |   [OK] extension properties on root, beat and step pass through verbatim into manifest.json
+           | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
+           | error: Recipe `test-runner` failed on line 80 with exit code 1
+KILLED   I2      220.0s  a chord's letter named as typed, not as a person reads it (Ctrl+k)
            |   [OK] steps that send nothing note nothing
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_inputs'
-           | error: Recipe `test-runner` failed on line 79 with exit code 1
-KILLED   I3      206.1s  typed characters noted without their key delays
+           | error: Recipe `test-runner` failed on line 81 with exit code 1
+KILLED   I3      255.4s  typed characters noted without their key delays
            |   [OK] steps that send nothing note nothing
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_inputs'
-           | error: Recipe `test-runner` failed on line 79 with exit code 1
-KILLED   I4       54.3s  a path's moves not bent onto where its action landed
-           | ok   and it changes nothing: the planted line is left for the reader to see
-           | ok   a stale harness names the changed file and says to check git diff first
-           | error: Recipe `test-mutation-engine` failed on line 62 with exit code 1
-KILLED   R10     219.1s  the next path planned from the target's centre, not where the action landed
-           |   [OK] the stage channel closes: a stage call after end-stage is refused
+           | error: Recipe `test-runner` failed on line 81 with exit code 1
+KILLED   I4      217.2s  a path's moves not bent onto where its action landed
+           |   [OK] extension properties on root, beat and step pass through verbatim into manifest.json
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 78 with exit code 1
-KILLED   J4       76.5s  the JSON-lines host drops a backend's delivered positions
-           | ok   and it changes nothing: the planted line is left for the reader to see
-           | ok   a stale harness names the changed file and says to check git diff first
-           | error: Recipe `test-mutation-engine` failed on line 62 with exit code 1
-KILLED   N1       61.0s  a double-click timed on the handling clock, not the window system's
+           | error: Recipe `test-runner` failed on line 80 with exit code 1
+KILLED   R10     298.6s  the next path planned from the target's centre, not where the action landed
+           |   [OK] extension properties on root, beat and step pass through verbatim into manifest.json
+           | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
+           | error: Recipe `test-runner` failed on line 80 with exit code 1
+KILLED   J4      310.6s  the JSON-lines host drops a backend's delivered positions
+           |   [OK] extension properties on root, beat and step pass through verbatim into manifest.json
+           | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
+           | error: Recipe `test-runner` failed on line 80 with exit code 1
+KILLED   N1       60.7s  a double-click timed on the handling clock, not the window system's
            | FAIL a double-click handled 600 ms per click apart opens the Rename dialog
            | web-page: 1 check(s) failed
-           | error: Recipe `test-web-page` failed on line 54 with exit code 1
-KILLED   K1      218.2s  a backend's children call ignored: a predicate locates and reads each child
-           |   [OK] the stage channel closes: a stage call after end-stage is refused
+           | error: Recipe `test-web-page` failed on line 56 with exit code 1
+KILLED   K1      307.9s  a backend's children call ignored: a predicate locates and reads each child
+           |   [OK] extension properties on root, beat and step pass through verbatim into manifest.json
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 78 with exit code 1
-KILLED   K2       95.5s  a children read that takes children of every role
+           | error: Recipe `test-runner` failed on line 80 with exit code 1
+KILLED   K2      148.2s  a children read that takes children of every role
            |   [OK] at most the limit, and truncated when there were more
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_surface'
-           | error: Recipe `test-unit` failed on line 69 with exit code 1
-KILLED   N2       68.9s  a wheel notch's release taken as a second notch
+           | error: Recipe `test-unit` failed on line 71 with exit code 1
+KILLED   N2       96.4s  a wheel notch's release taken as a second notch
            |   [FAILED] a wheel notch is its press, and a release reported for it is not a second notch
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_notes_core'
-           | error: Recipe `test-unit` failed on line 69 with exit code 1
-KILLED   W1      249.7s  wheel until does not stop when its observation holds: it turns on to the limit
-           |   [OK] the stage channel closes: a stage call after end-stage is refused
+           | error: Recipe `test-unit` failed on line 71 with exit code 1
+KILLED   W1      266.7s  wheel until does not stop when its observation holds: it turns on to the limit
+           |   [OK] extension properties on root, beat and step pass through verbatim into manifest.json
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 78 with exit code 1
-KILLED   W2      237.8s  wheel until turns one notch past its limit
-           |   [OK] the stage channel closes: a stage call after end-stage is refused
+           | error: Recipe `test-runner` failed on line 80 with exit code 1
+KILLED   W2      240.1s  wheel until turns one notch past its limit
+           |   [OK] extension properties on root, beat and step pass through verbatim into manifest.json
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 78 with exit code 1
-KILLED   W3      217.1s  wheel until turns a notch before its first check, even when it already holds
-           |   [OK] the stage channel closes: a stage call after end-stage is refused
+           | error: Recipe `test-runner` failed on line 80 with exit code 1
+KILLED   W3      261.5s  wheel until turns a notch before its first check, even when it already holds
+           |   [OK] extension properties on root, beat and step pass through verbatim into manifest.json
            | Error: execution of an external program failed: '$BUILD_DIR/test-bin/test_runner'
-           | error: Recipe `test-runner` failed on line 78 with exit code 1
+           | error: Recipe `test-runner` failed on line 80 with exit code 1
 
 29/29 killed, 0 survived
