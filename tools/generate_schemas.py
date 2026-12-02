@@ -448,6 +448,23 @@ def protocol_schema():
         "resolve-chord": ok({"chord": {"type": ["string", "null"]}}, ["chord"]),
         "hit": ok({"locator": {"type": ["string", "null"]}}, ["locator"]),
         "record": ok({"files": {"type": "array", "items": {"type": "string"}}}, ["files"]),
+        # a send: where its pointer actions landed, for the runner's input
+        # timeline (the notes of an input overlay)
+        "send": {"type": "object", "required": ["id", "ok"], "additionalProperties": False,
+                 "$comment": "An input delivered. 'delivered' (optional) says where its pointer "
+                             "actions landed, in the backend's units: the runner's input timeline "
+                             "places them there instead of at the target's centre.",
+                 "properties": ok({"delivered": {
+            "type": "object", "additionalProperties": False,
+            "properties": {"pointer": {"type": "array", "items": {
+                "type": "object", "required": ["action", "x", "y"],
+                "properties": {
+                    "action": {"enum": ["move", "press", "release", "click", "wheel"]},
+                    "x": {"type": "number"}, "y": {"type": "number"},
+                    "button": {"enum": ["left", "right", "middle"]},
+                    "cursor": {"type": "string",
+                               "$comment": "the pointer's shape where it landed, when the "
+                                           "backend can read it"}}}}}}})["properties"]},
         "empty": ok({}),
     }
     rdefs = {f"response-{k}": v for k, v in responses.items()}
@@ -456,7 +473,7 @@ def protocol_schema():
         "$id": BASE + "backend-protocol.schema.json",
         "title": "DemoVideoScript backend protocol, version 1 (JSON lines)",
         "$comment": "A response answers the request with the same id: response-<call> "
-                    "(response-empty for stage, end-stage, send, client, shutdown) or response-error.",
+                    "(response-empty for stage, end-stage, client, shutdown) or response-error.",
         "$defs": {**d, **rdefs,
                   "request": {"oneOf": requests},
                   "response": {"anyOf": [{"$ref": f"#/$defs/{k}"} for k in rdefs]}},
