@@ -163,6 +163,8 @@ type
     clientFrom*: string              ## stDuplicate: the client duplicated
     clientOpen*: string              ## stOpenClient: the client kind
     isolation*: Isolation            ## stOpenClient
+    extras*: JsonNode                ## non-core extension properties preserved verbatim (JObject or nil)
+    extraPositions*: seq[tuple[key: string, line, col: int]]
 
   StageCall* = object
     use*: string
@@ -179,6 +181,8 @@ type
     stage*: seq[StageCall]
     clients*: seq[ClientDecl]        ## empty: one client, `main`
     steps*: seq[Step]
+    extras*: JsonNode                ## non-core extension properties preserved verbatim (JObject or nil)
+    extraPositions*: seq[tuple[key: string, line, col: int]]
 
   # --- packs ---------------------------------------------------------------------
 

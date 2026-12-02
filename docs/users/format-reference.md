@@ -1,19 +1,21 @@
-# The scenario format — reference (version 1)
+# The UXS scenario format — reference (version 1)
 
-A **scenario** is a script of what a user does to an application and what the user then
-sees. It has two parts: the **stage**, which sets up the initial conditions by calling
-procedures your project provides, and the **steps**, which are only user input,
-observations and waits. The same file runs on a terminal, a native window, a web or
-Electron page, or a WebDriver target, and serves as a UI test, a test-run recording, a
-documentation capture and the raw material of a narrated video.
+A **UX Scenario** (`.uxs.yaml` or `.yaml`) is a script of what a user does to an
+application and what the user then sees. It has two parts: the **stage**, which sets up
+the initial conditions by calling procedures your project provides, and the **steps**,
+which are only user input, observations and waits. The same file runs on a terminal, a
+native window, a web or Electron page, or a WebDriver target, and serves as a UI test, a
+test-run recording, a documentation capture, or the extensible input to downstream
+presentation tools.
 
 The format knows no application's vocabulary. Your project describes its UI in a
 **pack** — the roles of its page objects, their properties and what input they accept —
 and the scenario names those roles.
 
 The published JSON Schemas are [`schemas/v1/scenario.schema.json`](../../schemas/v1/scenario.schema.json)
-and [`schemas/v1/pack.schema.json`](../../schemas/v1/pack.schema.json); `dvs schema scenario`
-prints the first. The parser and the schemas accept exactly the same files.
+and [`schemas/v1/pack.schema.json`](../../schemas/v1/pack.schema.json); `uxs schema scenario`
+(or `dvs schema scenario`) prints the first. The parser and the schemas accept exactly the
+same files.
 
 ## A scenario file
 
@@ -68,19 +70,19 @@ three outcomes — one instance, none, or ambiguous — and only _one_ lets an a
 
 ### Input actions
 
-| Step                | Example                                                        | Notes                                                         |
-| ------------------- | -------------------------------------------------------------- | ------------------------------------------------------------- |
-| `key`               | `key: Enter`                                                   | one key, pressed and released                                 |
-| `chord`             | `chord: Ctrl+K Ctrl+C`                                         | a sequence of chords, separated by one space                  |
-| `chord` by binding  | `chord: { bound: notes.archive-selected }`                     | the chord currently bound to the operation, sent as real keys |
-| `type`              | `type: "milk"` or `type: { text: milk, pace: quick }`          | typed key by key                                              |
-| `press` / `release` | `press: Shift`, `press: { at: …, button: left }`               | held keys and buttons                                         |
-| `move`              | `move: { at: search-field, pace: quick }`                      | pointer movement                                              |
-| `hover`             | `hover: { at: …, for: 800ms }`                                 | move, then hold still                                         |
-| `click`             | `click: { at: …, button: right, count: 2, modifiers: [Mod] }`  | `count` 1–3                                                   |
-| `drag`              | `drag: { from: { at: …, anchor: handle }, to: …, via: [ … ] }` | press, moves, release                                         |
-| `wheel`             | `wheel: { at: note-list, direction: down, amount: 3 }`         | `amount` notches (default 1)                                  |
-| `wheel` until       | `wheel: { at: note-list, direction: down, until: { at: …, … } }` | a notch at a time until the observation holds (below)       |
+| Step                | Example                                                          | Notes                                                         |
+| ------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------- |
+| `key`               | `key: Enter`                                                     | one key, pressed and released                                 |
+| `chord`             | `chord: Ctrl+K Ctrl+C`                                           | a sequence of chords, separated by one space                  |
+| `chord` by binding  | `chord: { bound: notes.archive-selected }`                       | the chord currently bound to the operation, sent as real keys |
+| `type`              | `type: "milk"` or `type: { text: milk, pace: quick }`            | typed key by key                                              |
+| `press` / `release` | `press: Shift`, `press: { at: …, button: left }`                 | held keys and buttons                                         |
+| `move`              | `move: { at: search-field, pace: quick }`                        | pointer movement                                              |
+| `hover`             | `hover: { at: …, for: 800ms }`                                   | move, then hold still                                         |
+| `click`             | `click: { at: …, button: right, count: 2, modifiers: [Mod] }`    | `count` 1–3                                                   |
+| `drag`              | `drag: { from: { at: …, anchor: handle }, to: …, via: [ … ] }`   | press, moves, release                                         |
+| `wheel`             | `wheel: { at: note-list, direction: down, amount: 3 }`           | `amount` notches (default 1)                                  |
+| `wheel` until       | `wheel: { at: note-list, direction: down, until: { at: …, … } }` | a notch at a time until the observation holds (below)         |
 
 A target is a locator, or `{ at: <locator>, anchor: <anchor> }`; anchors are declared by
 the role (`title-end`, `caret-at(3)`), and `center` is implicit.
@@ -225,6 +227,23 @@ them. A fast run plans no path, and the pointer jumps to the target.
 Durations are `250ms`, `1.5s`, `2m`, or a number of seconds. Spans are anchored to
 steps, never to seconds, so narration starts at the right moment on every backend.
 
+### Open extension properties
+
+`scenario.schema.json` allows arbitrary additional properties (`"additionalProperties": true`)
+on the scenario root, `beat` blocks, and individual steps while continuing to validate all
+core keys and forbidding misplaced reserved keys (`use`, `stage`, multiple actions on one
+step, `settle` on non-settling steps, `steps` outside a `beat`, or `with` outside `flow`/`ext`).
+
+Any non-core properties are preserved verbatim across:
+
+- the parsed model (`Scenario.extras` and `Step.extras`),
+- `uxs parse` / `dvs parse` JSON output (which round-trips cleanly), and
+- the runner's `manifest.json` (`scenario.extras`, `beats.<name>.extras`, `steps[].extras`),
+  while being stripped from backend input-action messages.
+
+Pass `--strict-core` to `uxs lint` / `dvs lint` when a test repository wants to reject
+non-core extension keys.
+
 ## The pack file
 
 ```yaml
@@ -316,18 +335,22 @@ one reading of its surface; on any other, the runner locates and reads each chil
 
 ## The command line
 
+Both `uxs` and `dvs` invoke the same command-line tool and accept `.uxs.yaml`, `.yaml`,
+and `.json` scenario files.
+
 ```text
-dvs lint <scenario>... [--pack <pack.yaml>] [--json]   exit 0 clean, 1 warnings, 2 errors
-dvs lint --pack <pack.yaml>                             lint a pack on its own
-dvs parse <scenario>                                    print the normalised scenario (JSON)
-dvs schema scenario|pack|backend-protocol               print a published schema
-dvs run <scenario> --pack <pack> --backend <name | cmd:PROGRAM ARGS>
+uxs lint <scenario>... [--pack <pack.yaml>] [--strict-core] [--json]
+                                                        exit 0 clean, 1 warnings, 2 errors
+uxs lint --pack <pack.yaml>                             lint a pack on its own
+uxs parse <scenario>                                    print the normalised scenario (JSON)
+uxs schema scenario|pack|backend-protocol               print a published schema
+uxs run <scenario> --pack <pack> --backend <name | cmd:PROGRAM ARGS>
                                                         run it; exit 0 passed, 1 failed,
                                                         3 unsupported, 2 error
-dvs conformance --pack <pack> --backend <...> <scenario>...
-dvs lane <lane.yaml>                                    run a test lane
-dvs capture-path scenario=<name> capture=<name>         resolve a citation to a file
-dvs capture-path scenario=<name> steps=<from>..<to>     … or to a span of the cast
+uxs conformance --pack <pack> --backend <...> <scenario>...
+uxs lane <lane.yaml>                                    run a test lane
+uxs capture-path scenario=<name> capture=<name>         resolve a citation to a file
+uxs capture-path scenario=<name> steps=<from>..<to>     … or to a span of the cast
 ```
 
 See [recordings.md](recordings.md) for run directories, lanes, documentation captures

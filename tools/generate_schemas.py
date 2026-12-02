@@ -193,32 +193,46 @@ def scenario_schema():
                                required=("at", "direction")),
                   "dependentRequired": {"max-notches": ["until"], "timeout": ["until"]}},
     }
+    all_action_keys = list(actions.keys()) + [
+        "expect", "wait", "flow", "beat", "capture", "ext",
+        "open-client", "reload", "duplicate", "close-client", "act",
+    ]
+    step_reserved_keys = all_action_keys + ["settle", "steps", "with", "use", "stage"]
+
+    def step_obj(required, props):
+        full_props = dict(props)
+        for reserved in step_reserved_keys:
+            if reserved not in full_props:
+                full_props[reserved] = False
+        return {"type": "object", "required": required, "additionalProperties": True,
+                "properties": full_props}
+
     variants = []
     for name, schema in actions.items():
         props = {name: schema, "settle": {"type": "boolean"}, **annotations}
-        variants.append(obj([name], props))
-    variants.append(obj(["expect"], {"expect": {"$ref": "#/$defs/observation"}, **annotations}))
-    variants.append(obj(["wait"], {"wait": {"oneOf": [
+        variants.append(step_obj([name], props))
+    variants.append(step_obj(["expect"], {"expect": {"$ref": "#/$defs/observation"}, **annotations}))
+    variants.append(step_obj(["wait"], {"wait": {"oneOf": [
         {"type": "string", "pattern": SYNC},
         obj(["until"], {"until": {"$ref": "#/$defs/until"},
                         "timeout": {"$ref": "#/$defs/duration"}})]}, **annotations}))
-    variants.append(obj(["flow"], {"flow": {"$ref": "#/$defs/name"},
-                                   "with": {"type": "object"}, **annotations}))
-    variants.append(obj(["beat", "steps"], {"beat": {"$ref": "#/$defs/name"},
-                                            "steps": {"$ref": "#/$defs/steps"}, **annotations}))
-    variants.append(obj(["capture"], {"capture": obj(["name"], {
+    variants.append(step_obj(["flow"], {"flow": {"$ref": "#/$defs/name"},
+                                        "with": {"type": "object"}, **annotations}))
+    variants.append(step_obj(["beat", "steps"], {"beat": {"$ref": "#/$defs/name"},
+                                                 "steps": {"$ref": "#/$defs/steps"}, **annotations}))
+    variants.append(step_obj(["capture"], {"capture": obj(["name"], {
         "name": {"$ref": "#/$defs/name"}, "of": {"$ref": "#/$defs/locator"}}), **annotations}))
-    variants.append(obj(["ext"], {"ext": {"type": "string", "pattern": rf"^{NAME}\.{NAME}(?:\.{NAME})*$"},
-                                  "with": {"type": "object"}, **annotations}))
+    variants.append(step_obj(["ext"], {"ext": {"type": "string", "pattern": rf"^{NAME}\.{NAME}(?:\.{NAME})*$"},
+                                       "with": {"type": "object"}, **annotations}))
     isolation = {"enum": ["separate", "shared"]}
-    variants.append(obj(["open-client"], {"open-client": obj(["name", "open"], {
+    variants.append(step_obj(["open-client"], {"open-client": obj(["name", "open"], {
         "name": {"$ref": "#/$defs/name"}, "open": {"$ref": "#/$defs/name"},
         "isolation": isolation}), "settle": {"type": "boolean"}, **annotations}))
-    variants.append(obj(["reload"], {"reload": {"$ref": "#/$defs/name"}, "settle": {"type": "boolean"}, **annotations}))
-    variants.append(obj(["duplicate"], {"duplicate": obj(["client", "name"], {
+    variants.append(step_obj(["reload"], {"reload": {"$ref": "#/$defs/name"}, "settle": {"type": "boolean"}, **annotations}))
+    variants.append(step_obj(["duplicate"], {"duplicate": obj(["client", "name"], {
         "client": {"$ref": "#/$defs/name"}, "name": {"$ref": "#/$defs/name"}}), "settle": {"type": "boolean"}, **annotations}))
-    variants.append(obj(["close-client"], {"close-client": {"$ref": "#/$defs/name"}, **annotations}))
-    variants.append(obj(["act"], {"act": obj(["use"], {
+    variants.append(step_obj(["close-client"], {"close-client": {"$ref": "#/$defs/name"}, **annotations}))
+    variants.append(step_obj(["act"], {"act": obj(["use"], {
         "use": {"$ref": "#/$defs/name"}, "with": {"type": "object"}}), **annotations}))
     d["client"] = obj(["open"], {"open": {"$ref": "#/$defs/name"}, "isolation": isolation})
     d["step"] = {"oneOf": variants}
@@ -227,10 +241,10 @@ def scenario_schema():
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": BASE + "scenario.schema.json",
-        "title": "DemoVideoScript scenario, format version 1",
+        "title": "UXS (DemoVideoScript) scenario, format version 1",
         "type": "object",
         "required": ["scenario", "name", "steps"],
-        "additionalProperties": False,
+        "additionalProperties": True,
         "properties": {
             "scenario": {"const": 1},
             "name": {"type": "string", "pattern": SCEN},

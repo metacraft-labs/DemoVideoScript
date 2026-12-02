@@ -9,16 +9,18 @@ alias fmt := format
 
 build_dir := env_var_or_default("BUILD_DIR", "build")
 dvs := build_dir / "bin/dvs"
+uxs := build_dir / "bin/uxs"
 nim_flags := "--hints:off --styleCheck:usages --styleCheck:error --path:src"
 unit_suites := "test_grammar test_yaml test_predicates test_regex test_pacing test_surface test_notes_core"
 bin := build_dir / "bin"
 
-# Build `dvs`, the reference backend (`dvs-refapp` over JSON lines, `dvs-ref`
+# Build `dvs` (and its `uxs` alias), the reference backend (`dvs-refapp` over JSON lines, `dvs-ref`
 # with it in process) and the deliberately broken backend the transport tests
 # use. The test suites never build these themselves.
 build:
     @mkdir -p {{bin}}
     nim c {{nim_flags}} -d:release --nimcache:{{build_dir}}/nimcache/dvs -o:{{dvs}} src/dvs.nim
+    ln -sf dvs {{uxs}}
     nim c {{nim_flags}} -d:release --nimcache:{{build_dir}}/nimcache/dvs-refapp -o:{{bin}}/dvs-refapp conformance/refapp/dvs_refapp.nim
     nim c {{nim_flags}} -d:release --nimcache:{{build_dir}}/nimcache/dvs-ref -o:{{bin}}/dvs-ref conformance/refapp/dvs_ref.nim
     nim c {{nim_flags}} --nimcache:{{build_dir}}/nimcache/broken-backend -o:{{bin}}/broken-backend tests/support/broken_backend.nim
@@ -120,6 +122,7 @@ lint-schemas:
 
 lint-nim:
     nim check {{nim_flags}} src/dvs.nim
+    nim check {{nim_flags}} src/uxs.nim
     @for t in {{unit_suites}} test_cli test_runner; do nim check {{nim_flags}} tests/$t.nim; done
     nim check {{nim_flags}} conformance/refapp/dvs_ref.nim
 

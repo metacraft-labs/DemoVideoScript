@@ -542,3 +542,12 @@ suite "recordings inside a shared system directory":
 
   test "the refusal says what would be allowed":
     check "a directory there that is your own" in refusalFor("/var/lib/runs")
+
+suite "UXS scenario filename stems":
+  test "scenarioStem and safeName strip .uxs.yaml cleanly":
+    check scenarioStem("demos/intro.uxs.yaml") == "intro"
+    check scenarioStem("demos/intro.uxs.yml") == "intro"
+    check scenarioStem("demos/intro.yaml") == "intro"
+    check scenarioStem("demos/intro.json") == "intro"
+    check safeName("intro.uxs.yaml") == "intro"
+    check safeName("notes/archive-from-keyboard") == "notes-archive-from-keyboard"

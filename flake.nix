@@ -130,6 +130,7 @@
             installPhase = ''
               mkdir -p $out/bin $out/share/demo-video-script
               cp dvs $out/bin/
+              ln -s dvs $out/bin/uxs
               cp -R schemas $out/share/demo-video-script/
             '';
           };

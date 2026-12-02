@@ -107,3 +107,54 @@ suite "dvs schema":
   test "prints the published schemas":
     check run(["schema", "scenario"]).output == readFile(root / "schemas/v1/scenario.schema.json")
     check run(["schema", "pack"]).output == readFile(root / "schemas/v1/pack.schema.json")
+
+suite "extensible UXS format and uxs CLI":
+  test "extension properties on root, beat and step lint clean, round-trip in parse, and fail --strict-core":
+    let extFile = root / "tests/schema/valid/extension-properties.yaml"
+    let (lintOut, lintCode) = run(["lint", extFile])
+    checkpoint lintOut
+    check lintCode == 0
+    check lintOut.strip == ""
+
+    let (parsed1, c1) = run(["parse", extFile])
+    checkpoint parsed1
+    check c1 == 0
+    let j = parseJson(parsed1)
+    check j["avatar"]["presenter"].getStr == "alex"
+    check j["bumpers"]["intro"].getStr == "intro.mp4"
+    check j["x-custom"].getInt == 42
+    check j["steps"][0]["emotive"]["mood"].getStr == "calm"
+    check j["steps"][0]["zooms"][0]["scale"].getFloat == 1.5
+    check j["steps"][0]["steps"][0]["avatar"]["pose"].getStr == "nod"
+    check j["steps"][0]["steps"][0]["x-note"].getStr == "keep-verbatim"
+    check j["steps"][1]["cuts"][0]["trim-ms"].getInt == 150
+
+    let tmp = getTempDir() / "dvs-ext-roundtrip-" & $getCurrentProcessId()
+    createDir(tmp)
+    defer: removeDir(tmp)
+    let jpath = tmp / "roundtrip.uxs.yaml"
+    writeFile(jpath, parsed1)
+    let (parsed2, c2) = run(["parse", jpath])
+    check c2 == 0
+    check parsed2 == parsed1
+
+    let (strictDiags, strictCode) = runJson(["lint", "--strict-core", extFile])
+    check strictCode == 2
+    check strictDiags.len >= 7
+    for d in strictDiags:
+      check d["rule"].getStr == "strict-core"
+
+  test "uxs CLI alias works on .uxs.yaml files":
+    let uxs = dvs.parentDir / "uxs"
+    check fileExists(uxs)
+    let tmp = getTempDir() / "dvs-uxs-cli-" & $getCurrentProcessId()
+    createDir(tmp)
+    defer: removeDir(tmp)
+    let f = tmp / "sample.uxs.yaml"
+    copyFile(root / "conformance/scenarios/archive-from-keyboard.yaml", f)
+    let p = startProcess(uxs, args = ["lint", "--pack", notesPack, f], options = {poStdErrToStdOut})
+    let o = p.outputStream.readAll()
+    let code = p.waitForExit()
+    p.close()
+    checkpoint o
+    check code == 0

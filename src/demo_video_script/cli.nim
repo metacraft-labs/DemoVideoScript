@@ -32,8 +32,8 @@ const
   ScenarioSchema = staticRead("../../schemas/v1/scenario.schema.json")
   PackSchema = staticRead("../../schemas/v1/pack.schema.json")
   ProtocolSchema = staticRead("../../schemas/v1/backend-protocol.schema.json")
-  Usage = """usage:
-  dvs lint <scenario>... [--pack <pack.yaml>] [--json]
+  Usage = """usage (dvs / uxs):
+  dvs lint <scenario>... [--pack <pack.yaml>] [--strict-core] [--json]
   dvs lint --pack <pack.yaml> [--json]
   dvs parse <scenario>
   dvs schema scenario|pack|backend-protocol
@@ -70,6 +70,7 @@ proc cmdLint(args: seq[string]) =
   var files: seq[string]
   var packPath = ""
   var asJson = false
+  var strictCore = false
   var k = 0
   while k < args.len:
     let a = args[k]
@@ -79,6 +80,7 @@ proc cmdLint(args: seq[string]) =
       packPath = args[k]
     elif a.startsWith("--pack="): packPath = a[7 .. ^1]
     elif a == "--json": asJson = true
+    elif a == "--strict-core": strictCore = true
     elif a.startsWith("-"): usage()
     else: files.add a
     inc k
@@ -101,7 +103,7 @@ proc cmdLint(args: seq[string]) =
     let (sc, d) = parseScenarioFile(f)
     all.add d
     if not d.hasErrors:
-      all.add lintScenario(sc, pack)
+      all.add lintScenario(sc, pack, strictCore = strictCore)
   all.sortDiags()
   var errors, warnings = 0
   for d in all:
@@ -148,9 +150,13 @@ proc resultJson*(r: RunResult): JsonNode =
   for s in r.steps: steps.add stepJson(s)
   var uns = newJArray()
   for u in r.unsupported: uns.add %*{"step": u.path, "capability": u.capability}
-  %*{"outcome": $r.outcome, "message": r.message, "scenario": r.scenario,
+  result = %*{"outcome": $r.outcome, "message": r.message, "scenario": r.scenario,
      "backend": r.backend, "mode": $r.mode, "runDir": r.runDir, "steps": steps,
      "unsupported": uns, "timingDependent": r.timingDependent, "media": r.media}
+  if r.extras != nil and r.extras.kind == JObject and r.extras.len > 0:
+    result["extras"] = r.extras
+  if r.beats != nil and r.beats.kind == JObject and r.beats.len > 0:
+    result["beats"] = r.beats
 
 proc loadForRun(scenarioPath, packPath: string): (Scenario, Pack) =
   let (p, pd) = parsePackFile(packPath)

@@ -1,0 +1,20 @@
+scenario: 1
+name: schema/extension-properties
+avatar:
+  presenter: alex
+  corner: bottom-right
+bumpers:
+  intro: intro.mp4
+x-custom: 42
+steps:
+  - beat: intro
+    emotive: { mood: calm, energy: 0.7 }
+    zooms:
+      - { scale: 1.5, focus: search-field }
+    steps:
+      - key: Enter
+        avatar: { pose: nod }
+        x-note: keep-verbatim
+  - click: search-field
+    cuts:
+      - { trim-ms: 150 }

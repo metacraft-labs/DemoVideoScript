@@ -1,5 +1,0 @@
-scenario: 1
-name: schema/unknown-top
-steps:
-  - key: Enter
-colour: red

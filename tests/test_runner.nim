@@ -588,3 +588,43 @@ suite "the JSON-lines transport":
     let second = parseJson(lines[1])
     check not second["ok"].getBool
     check second["error"]["kind"].getStr == "stage-closed"
+
+  test "extension properties on root, beat and step pass through verbatim into manifest.json":
+    let tmp = getTempDir() / "dvs-runner-extras-" & $getCurrentProcessId()
+    createDir(tmp)
+    defer: removeDir(tmp)
+    let scPath = tmp / "with-extras.uxs.yaml"
+    writeFile(scPath, """
+scenario: 1
+name: runner/with-extras
+pack: notes-app
+avatar:
+  presenter: alex
+x-root-tag: v1
+stage:
+  - use: seed-notes
+    with: { fixture: """ & (root / "conformance/fixtures/three-notes.json") & """ }
+  - use: launch-app
+steps:
+  - beat: intro
+    emotive: { mood: calm }
+    zooms: [{ scale: 1.4 }]
+    steps:
+      - expect: { at: note-list, count: 3 }
+        x-step-meta: { kind: opening }
+      - click: 'note-list/note[title="Groceries"]'
+        avatar: { gesture: point }
+""")
+    let outDir = tmp / "run-out"
+    let (o, code) = run(["run", scPath, "--pack", pack, "--backend", "cmd:" & refapp,
+                         "--record", "always", "--out", outDir, "--json"])
+    checkpoint o
+    check code == 0
+    let m = parseFile(outDir / "manifest.json")
+    check m["outcome"].getStr == "passed"
+    check m["scenario"]["extras"]["avatar"]["presenter"].getStr == "alex"
+    check m["scenario"]["extras"]["x-root-tag"].getStr == "v1"
+    check m["beats"]["intro"]["extras"]["emotive"]["mood"].getStr == "calm"
+    check m["beats"]["intro"]["extras"]["zooms"][0]["scale"].getFloat == 1.4
+    check m["steps"][0]["extras"]["x-step-meta"]["kind"].getStr == "opening"
+    check m["steps"][1]["extras"]["avatar"]["gesture"].getStr == "point"

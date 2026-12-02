@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/metacraft-labs/DemoVideoScript/schemas/v1/scenario.schema.json",
-  "title": "DemoVideoScript scenario, format version 1",
+  "title": "UXS (DemoVideoScript) scenario, format version 1",
   "type": "object",
   "required": [
     "scenario",
     "name",
     "steps"
   ],
-  "additionalProperties": false,
+  "additionalProperties": true,
   "properties": {
     "scenario": {
       "const": 1
@@ -412,7 +412,7 @@
           "required": [
             "key"
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
           "properties": {
             "key": {
               "$ref": "#/$defs/key"
@@ -535,7 +535,31 @@
                   "$ref": "#/$defs/steps"
                 }
               }
-            }
+            },
+            "chord": false,
+            "type": false,
+            "press": false,
+            "release": false,
+            "move": false,
+            "hover": false,
+            "click": false,
+            "drag": false,
+            "wheel": false,
+            "expect": false,
+            "wait": false,
+            "flow": false,
+            "beat": false,
+            "capture": false,
+            "ext": false,
+            "open-client": false,
+            "reload": false,
+            "duplicate": false,
+            "close-client": false,
+            "act": false,
+            "steps": false,
+            "with": false,
+            "use": false,
+            "stage": false
           }
         },
         {
@@ -543,7 +567,7 @@
           "required": [
             "chord"
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
           "properties": {
             "chord": {
               "oneOf": [
@@ -683,7 +707,31 @@
                   "$ref": "#/$defs/steps"
                 }
               }
-            }
+            },
+            "key": false,
+            "type": false,
+            "press": false,
+            "release": false,
+            "move": false,
+            "hover": false,
+            "click": false,
+            "drag": false,
+            "wheel": false,
+            "expect": false,
+            "wait": false,
+            "flow": false,
+            "beat": false,
+            "capture": false,
+            "ext": false,
+            "open-client": false,
+            "reload": false,
+            "duplicate": false,
+            "close-client": false,
+            "act": false,
+            "steps": false,
+            "with": false,
+            "use": false,
+            "stage": false
           }
         },
         {
@@ -691,7 +739,7 @@
           "required": [
             "type"
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
           "properties": {
             "type": {
               "oneOf": [
@@ -833,7 +881,31 @@
                   "$ref": "#/$defs/steps"
                 }
               }
-            }
+            },
+            "key": false,
+            "chord": false,
+            "press": false,
+            "release": false,
+            "move": false,
+            "hover": false,
+            "click": false,
+            "drag": false,
+            "wheel": false,
+            "expect": false,
+            "wait": false,
+            "flow": false,
+            "beat": false,
+            "capture": false,
+            "ext": false,
+            "open-client": false,
+            "reload": false,
+            "duplicate": false,
+            "close-client": false,
+            "act": false,
+            "steps": false,
+            "with": false,
+            "use": false,
+            "stage": false
           }
         },
         {
@@ -841,7 +913,7 @@
           "required": [
             "press"
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
           "properties": {
             "press": {
               "oneOf": [
@@ -998,7 +1070,31 @@
                   "$ref": "#/$defs/steps"
                 }
               }
-            }
+            },
+            "key": false,
+            "chord": false,
+            "type": false,
+            "release": false,
+            "move": false,
+            "hover": false,
+            "click": false,
+            "drag": false,
+            "wheel": false,
+            "expect": false,
+            "wait": false,
+            "flow": false,
+            "beat": false,
+            "capture": false,
+            "ext": false,
+            "open-client": false,
+            "reload": false,
+            "duplicate": false,
+            "close-client": false,
+            "act": false,
+            "steps": false,
+            "with": false,
+            "use": false,
+            "stage": false
           }
         },
         {
@@ -1006,7 +1102,7 @@
           "required": [
             "release"
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
           "properties": {
             "release": {
               "oneOf": [
@@ -1163,7 +1259,31 @@
                   "$ref": "#/$defs/steps"
                 }
               }
-            }
+            },
+            "key": false,
+            "chord": false,
+            "type": false,
+            "press": false,
+            "move": false,
+            "hover": false,
+            "click": false,
+            "drag": false,
+            "wheel": false,
+            "expect": false,
+            "wait": false,
+            "flow": false,
+            "beat": false,
+            "capture": false,
+            "ext": false,
+            "open-client": false,
+            "reload": false,
+            "duplicate": false,
+            "close-client": false,
+            "act": false,
+            "steps": false,
+            "with": false,
+            "use": false,
+            "stage": false
           }
         },
         {
@@ -1171,7 +1291,7 @@
           "required": [
             "move"
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
           "properties": {
             "move": {
               "oneOf": [
@@ -1316,7 +1436,31 @@
                   "$ref": "#/$defs/steps"
                 }
               }
-            }
+            },
+            "key": false,
+            "chord": false,
+            "type": false,
+            "press": false,
+            "release": false,
+            "hover": false,
+            "click": false,
+            "drag": false,
+            "wheel": false,
+            "expect": false,
+            "wait": false,
+            "flow": false,
+            "beat": false,
+            "capture": false,
+            "ext": false,
+            "open-client": false,
+            "reload": false,
+            "duplicate": false,
+            "close-client": false,
+            "act": false,
+            "steps": false,
+            "with": false,
+            "use": false,
+            "stage": false
           }
         },
         {
@@ -1324,7 +1468,7 @@
           "required": [
             "hover"
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
           "properties": {
             "hover": {
               "oneOf": [
@@ -1472,7 +1616,31 @@
                   "$ref": "#/$defs/steps"
                 }
               }
-            }
+            },
+            "key": false,
+            "chord": false,
+            "type": false,
+            "press": false,
+            "release": false,
+            "move": false,
+            "click": false,
+            "drag": false,
+            "wheel": false,
+            "expect": false,
+            "wait": false,
+            "flow": false,
+            "beat": false,
+            "capture": false,
+            "ext": false,
+            "open-client": false,
+            "reload": false,
+            "duplicate": false,
+            "close-client": false,
+            "act": false,
+            "steps": false,
+            "with": false,
+            "use": false,
+            "stage": false
           }
         },
         {
@@ -1480,7 +1648,7 @@
           "required": [
             "click"
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
           "properties": {
             "click": {
               "oneOf": [
@@ -1636,7 +1804,31 @@
                   "$ref": "#/$defs/steps"
                 }
               }
-            }
+            },
+            "key": false,
+            "chord": false,
+            "type": false,
+            "press": false,
+            "release": false,
+            "move": false,
+            "hover": false,
+            "drag": false,
+            "wheel": false,
+            "expect": false,
+            "wait": false,
+            "flow": false,
+            "beat": false,
+            "capture": false,
+            "ext": false,
+            "open-client": false,
+            "reload": false,
+            "duplicate": false,
+            "close-client": false,
+            "act": false,
+            "steps": false,
+            "with": false,
+            "use": false,
+            "stage": false
           }
         },
         {
@@ -1644,7 +1836,7 @@
           "required": [
             "drag"
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
           "properties": {
             "drag": {
               "type": "object",
@@ -1795,7 +1987,31 @@
                   "$ref": "#/$defs/steps"
                 }
               }
-            }
+            },
+            "key": false,
+            "chord": false,
+            "type": false,
+            "press": false,
+            "release": false,
+            "move": false,
+            "hover": false,
+            "click": false,
+            "wheel": false,
+            "expect": false,
+            "wait": false,
+            "flow": false,
+            "beat": false,
+            "capture": false,
+            "ext": false,
+            "open-client": false,
+            "reload": false,
+            "duplicate": false,
+            "close-client": false,
+            "act": false,
+            "steps": false,
+            "with": false,
+            "use": false,
+            "stage": false
           }
         },
         {
@@ -1803,7 +2019,7 @@
           "required": [
             "wheel"
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
           "properties": {
             "wheel": {
               "type": "object",
@@ -1970,7 +2186,31 @@
                   "$ref": "#/$defs/steps"
                 }
               }
-            }
+            },
+            "key": false,
+            "chord": false,
+            "type": false,
+            "press": false,
+            "release": false,
+            "move": false,
+            "hover": false,
+            "click": false,
+            "drag": false,
+            "expect": false,
+            "wait": false,
+            "flow": false,
+            "beat": false,
+            "capture": false,
+            "ext": false,
+            "open-client": false,
+            "reload": false,
+            "duplicate": false,
+            "close-client": false,
+            "act": false,
+            "steps": false,
+            "with": false,
+            "use": false,
+            "stage": false
           }
         },
         {
@@ -1978,7 +2218,7 @@
           "required": [
             "expect"
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
           "properties": {
             "expect": {
               "$ref": "#/$defs/observation"
@@ -2098,7 +2338,32 @@
                   "$ref": "#/$defs/steps"
                 }
               }
-            }
+            },
+            "key": false,
+            "chord": false,
+            "type": false,
+            "press": false,
+            "release": false,
+            "move": false,
+            "hover": false,
+            "click": false,
+            "drag": false,
+            "wheel": false,
+            "wait": false,
+            "flow": false,
+            "beat": false,
+            "capture": false,
+            "ext": false,
+            "open-client": false,
+            "reload": false,
+            "duplicate": false,
+            "close-client": false,
+            "act": false,
+            "settle": false,
+            "steps": false,
+            "with": false,
+            "use": false,
+            "stage": false
           }
         },
         {
@@ -2106,7 +2371,7 @@
           "required": [
             "wait"
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
           "properties": {
             "wait": {
               "oneOf": [
@@ -2246,7 +2511,32 @@
                   "$ref": "#/$defs/steps"
                 }
               }
-            }
+            },
+            "key": false,
+            "chord": false,
+            "type": false,
+            "press": false,
+            "release": false,
+            "move": false,
+            "hover": false,
+            "click": false,
+            "drag": false,
+            "wheel": false,
+            "expect": false,
+            "flow": false,
+            "beat": false,
+            "capture": false,
+            "ext": false,
+            "open-client": false,
+            "reload": false,
+            "duplicate": false,
+            "close-client": false,
+            "act": false,
+            "settle": false,
+            "steps": false,
+            "with": false,
+            "use": false,
+            "stage": false
           }
         },
         {
@@ -2254,7 +2544,7 @@
           "required": [
             "flow"
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
           "properties": {
             "flow": {
               "$ref": "#/$defs/name"
@@ -2377,7 +2667,31 @@
                   "$ref": "#/$defs/steps"
                 }
               }
-            }
+            },
+            "key": false,
+            "chord": false,
+            "type": false,
+            "press": false,
+            "release": false,
+            "move": false,
+            "hover": false,
+            "click": false,
+            "drag": false,
+            "wheel": false,
+            "expect": false,
+            "wait": false,
+            "beat": false,
+            "capture": false,
+            "ext": false,
+            "open-client": false,
+            "reload": false,
+            "duplicate": false,
+            "close-client": false,
+            "act": false,
+            "settle": false,
+            "steps": false,
+            "use": false,
+            "stage": false
           }
         },
         {
@@ -2386,7 +2700,7 @@
             "beat",
             "steps"
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
           "properties": {
             "beat": {
               "$ref": "#/$defs/name"
@@ -2509,7 +2823,31 @@
                   "$ref": "#/$defs/steps"
                 }
               }
-            }
+            },
+            "key": false,
+            "chord": false,
+            "type": false,
+            "press": false,
+            "release": false,
+            "move": false,
+            "hover": false,
+            "click": false,
+            "drag": false,
+            "wheel": false,
+            "expect": false,
+            "wait": false,
+            "flow": false,
+            "capture": false,
+            "ext": false,
+            "open-client": false,
+            "reload": false,
+            "duplicate": false,
+            "close-client": false,
+            "act": false,
+            "settle": false,
+            "with": false,
+            "use": false,
+            "stage": false
           }
         },
         {
@@ -2517,7 +2855,7 @@
           "required": [
             "capture"
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
           "properties": {
             "capture": {
               "type": "object",
@@ -2649,7 +2987,32 @@
                   "$ref": "#/$defs/steps"
                 }
               }
-            }
+            },
+            "key": false,
+            "chord": false,
+            "type": false,
+            "press": false,
+            "release": false,
+            "move": false,
+            "hover": false,
+            "click": false,
+            "drag": false,
+            "wheel": false,
+            "expect": false,
+            "wait": false,
+            "flow": false,
+            "beat": false,
+            "ext": false,
+            "open-client": false,
+            "reload": false,
+            "duplicate": false,
+            "close-client": false,
+            "act": false,
+            "settle": false,
+            "steps": false,
+            "with": false,
+            "use": false,
+            "stage": false
           }
         },
         {
@@ -2657,7 +3020,7 @@
           "required": [
             "ext"
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
           "properties": {
             "ext": {
               "type": "string",
@@ -2781,7 +3144,31 @@
                   "$ref": "#/$defs/steps"
                 }
               }
-            }
+            },
+            "key": false,
+            "chord": false,
+            "type": false,
+            "press": false,
+            "release": false,
+            "move": false,
+            "hover": false,
+            "click": false,
+            "drag": false,
+            "wheel": false,
+            "expect": false,
+            "wait": false,
+            "flow": false,
+            "beat": false,
+            "capture": false,
+            "open-client": false,
+            "reload": false,
+            "duplicate": false,
+            "close-client": false,
+            "act": false,
+            "settle": false,
+            "steps": false,
+            "use": false,
+            "stage": false
           }
         },
         {
@@ -2789,7 +3176,7 @@
           "required": [
             "open-client"
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
           "properties": {
             "open-client": {
               "type": "object",
@@ -2931,7 +3318,31 @@
                   "$ref": "#/$defs/steps"
                 }
               }
-            }
+            },
+            "key": false,
+            "chord": false,
+            "type": false,
+            "press": false,
+            "release": false,
+            "move": false,
+            "hover": false,
+            "click": false,
+            "drag": false,
+            "wheel": false,
+            "expect": false,
+            "wait": false,
+            "flow": false,
+            "beat": false,
+            "capture": false,
+            "ext": false,
+            "reload": false,
+            "duplicate": false,
+            "close-client": false,
+            "act": false,
+            "steps": false,
+            "with": false,
+            "use": false,
+            "stage": false
           }
         },
         {
@@ -2939,7 +3350,7 @@
           "required": [
             "reload"
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
           "properties": {
             "reload": {
               "$ref": "#/$defs/name"
@@ -3062,7 +3473,31 @@
                   "$ref": "#/$defs/steps"
                 }
               }
-            }
+            },
+            "key": false,
+            "chord": false,
+            "type": false,
+            "press": false,
+            "release": false,
+            "move": false,
+            "hover": false,
+            "click": false,
+            "drag": false,
+            "wheel": false,
+            "expect": false,
+            "wait": false,
+            "flow": false,
+            "beat": false,
+            "capture": false,
+            "ext": false,
+            "open-client": false,
+            "duplicate": false,
+            "close-client": false,
+            "act": false,
+            "steps": false,
+            "with": false,
+            "use": false,
+            "stage": false
           }
         },
         {
@@ -3070,7 +3505,7 @@
           "required": [
             "duplicate"
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
           "properties": {
             "duplicate": {
               "type": "object",
@@ -3206,7 +3641,31 @@
                   "$ref": "#/$defs/steps"
                 }
               }
-            }
+            },
+            "key": false,
+            "chord": false,
+            "type": false,
+            "press": false,
+            "release": false,
+            "move": false,
+            "hover": false,
+            "click": false,
+            "drag": false,
+            "wheel": false,
+            "expect": false,
+            "wait": false,
+            "flow": false,
+            "beat": false,
+            "capture": false,
+            "ext": false,
+            "open-client": false,
+            "reload": false,
+            "close-client": false,
+            "act": false,
+            "steps": false,
+            "with": false,
+            "use": false,
+            "stage": false
           }
         },
         {
@@ -3214,7 +3673,7 @@
           "required": [
             "close-client"
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
           "properties": {
             "close-client": {
               "$ref": "#/$defs/name"
@@ -3334,7 +3793,32 @@
                   "$ref": "#/$defs/steps"
                 }
               }
-            }
+            },
+            "key": false,
+            "chord": false,
+            "type": false,
+            "press": false,
+            "release": false,
+            "move": false,
+            "hover": false,
+            "click": false,
+            "drag": false,
+            "wheel": false,
+            "expect": false,
+            "wait": false,
+            "flow": false,
+            "beat": false,
+            "capture": false,
+            "ext": false,
+            "open-client": false,
+            "reload": false,
+            "duplicate": false,
+            "act": false,
+            "settle": false,
+            "steps": false,
+            "with": false,
+            "use": false,
+            "stage": false
           }
         },
         {
@@ -3342,7 +3826,7 @@
           "required": [
             "act"
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
           "properties": {
             "act": {
               "type": "object",
@@ -3474,7 +3958,32 @@
                   "$ref": "#/$defs/steps"
                 }
               }
-            }
+            },
+            "key": false,
+            "chord": false,
+            "type": false,
+            "press": false,
+            "release": false,
+            "move": false,
+            "hover": false,
+            "click": false,
+            "drag": false,
+            "wheel": false,
+            "expect": false,
+            "wait": false,
+            "flow": false,
+            "beat": false,
+            "capture": false,
+            "ext": false,
+            "open-client": false,
+            "reload": false,
+            "duplicate": false,
+            "close-client": false,
+            "settle": false,
+            "steps": false,
+            "with": false,
+            "use": false,
+            "stage": false
           }
         }
       ]

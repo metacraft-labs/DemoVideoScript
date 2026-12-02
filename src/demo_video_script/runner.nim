@@ -83,6 +83,7 @@ type
       ## An input step: what it sent, for an input overlay (`inputs.nim`);
       ## nil for other steps
     inputsSentMs*: float        ## when on the run's clock the input was sent
+    extras*: JsonNode           ## step-level extension properties preserved verbatim
 
   Unsupported* = object
     path*: string
@@ -102,6 +103,8 @@ type
     media*: seq[string]
     durationMs*: float
     timingDependent*: bool      ## a dwell or lead-in preceded an observation (L6)
+    extras*: JsonNode           ## scenario-level extension properties preserved verbatim
+    beats*: JsonNode            ## beat-level extension properties keyed by beat name
 
   ExecStep = object
     step: Step
@@ -544,8 +547,11 @@ proc sendInputOnce(r: var Run; s: Step; sr: var StepResult): float =
   ## Sends one input action; returns the pacing time it carries (virtual timing).
   var action = emitStep(s)
   for k in ["id", "lead-in", "dwell", "chapter", "narration", "caption", "callout",
-            "alternatives", "settle"]:
+            "alternatives", "settle", "as"]:
     if action.hasKey(k): action.delete(k)
+  if s.extras != nil and s.extras.kind == JObject:
+    for k, _ in s.extras:
+      if action.hasKey(k): action.delete(k)
   var targets = newJObject()
   var resolved = newJObject()
   var timing = newJObject()
@@ -765,9 +771,21 @@ proc waitStep(r: var Run; s: Step; observed: var JsonNode) =
 proc describeStep(s: Step): string =
   let j = emitStep(s)
   for k in ["id", "lead-in", "dwell", "chapter", "narration", "caption", "callout",
-            "alternatives", "settle", "steps"]:
+            "alternatives", "settle", "steps", "as"]:
     if j.hasKey(k): j.delete(k)
+  if s.extras != nil and s.extras.kind == JObject:
+    for k, _ in s.extras:
+      if j.hasKey(k): j.delete(k)
   $j
+
+proc collectBeatExtras(steps: seq[Step]; into: JsonNode) =
+  for s in steps:
+    if s.kind == stBeat:
+      if s.extras != nil and s.extras.kind == JObject and s.extras.len > 0:
+        into[s.name] = %*{"extras": s.extras.copy()}
+      collectBeatExtras(s.steps, into)
+    for _, alt in s.alternatives:
+      collectBeatExtras(alt, into)
 
 proc writeJson(path: string; j: JsonNode) =
   createDir(path.parentDir)
@@ -788,6 +806,8 @@ proc stepJson*(sr: StepResult): JsonNode =
   if sr.inputs != nil and sr.inputs.len > 0:
     result["inputs"] = sr.inputs
     result["inputsSentMs"] = %sr.inputsSentMs
+  if sr.extras != nil and sr.extras.kind == JObject and sr.extras.len > 0:
+    result["extras"] = sr.extras
 
 proc manifestJson*(res: RunResult; r: Run): JsonNode =
   var steps = newJArray()
@@ -798,8 +818,11 @@ proc manifestJson*(res: RunResult; r: Run): JsonNode =
   for d in res.diagnostics: diags.add %($d)
   var env = newJObject()
   for (k, v) in r.opts.environment: env[k] = %v
-  %*{"format": "demo-video-script.run.v1", "runner": RunnerVersion,
-     "scenario": {"name": res.scenario, "file": r.sc.file}, "pack": r.pack.name,
+  var scen = %*{"name": res.scenario, "file": r.sc.file}
+  if res.extras != nil and res.extras.kind == JObject and res.extras.len > 0:
+    scen["extras"] = res.extras
+  result = %*{"format": "demo-video-script.run.v1", "runner": RunnerVersion,
+     "scenario": scen, "pack": r.pack.name,
      "backend": r.hello.toJson, "mode": $res.mode, "seed": res.seed,
      "runId": r.opts.runId, "startedAt": r.startedAt,
      "deterministic": r.opts.deterministic, "environment": env, "pinned": r.opts.pinned,
@@ -807,6 +830,8 @@ proc manifestJson*(res: RunResult; r: Run): JsonNode =
      "outcome": $res.outcome, "message": res.message, "durationMs": res.durationMs,
      "timingDependent": res.timingDependent,
      "steps": steps, "unsupported": uns, "diagnostics": diags, "media": res.media}
+  if res.beats != nil and res.beats.kind == JObject and res.beats.len > 0:
+    result["beats"] = res.beats
 
 proc keepOnlyCaptures(r: var Run) =
   ## A passing run under `on-failure` keeps no recording, but a capture is
@@ -919,7 +944,12 @@ proc runScenario*(sc: Scenario; pack: Pack; b: Backend; options: RunOptions): Ru
   r.opts.settleCapMs = max(r.opts.settleCapMs, r.opts.settleTimeoutMs)
   if r.opts.stageTimeoutMs <= 0: r.opts.stageTimeoutMs = DefaultStageTimeoutMs
   let opts = r.opts
-  r.res = RunResult(scenario: sc.name, mode: r.opts.mode, seed: opts.seed, runDir: opts.runDir)
+  var beatExtras = newJObject()
+  collectBeatExtras(sc.steps, beatExtras)
+  r.res = RunResult(
+    scenario: sc.name, mode: r.opts.mode, seed: opts.seed, runDir: opts.runDir,
+    extras: (if sc.extras != nil and sc.extras.kind == JObject and sc.extras.len > 0: sc.extras.copy() else: nil),
+    beats: (if beatExtras.len > 0: beatExtras else: nil))
   template finish(oc: RunOutcome; msg: string) =
     r.res.outcome = oc
     r.res.message = msg
@@ -1046,7 +1076,8 @@ proc runScenario*(sc: Scenario; pack: Pack; b: Backend; options: RunOptions): Ru
     var sr = StepResult(index: k + 1, path: es.path, kind: $s.kind, beat: es.beat,
                         description: describeStep(s), variant: es.variant,
                         resolved: newJObject(), observed: newJObject(),
-                        client: (if s.kind in ClientKinds: s.clientName else: es.client))
+                        client: (if s.kind in ClientKinds: s.clientName else: es.client),
+                        extras: (if s.extras != nil and s.extras.kind == JObject and s.extras.len > 0: s.extras.copy() else: nil))
     if failedAt >= 0:
       sr.status = ssNotRun
       r.res.steps.add sr

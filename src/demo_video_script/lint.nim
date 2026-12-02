@@ -534,7 +534,23 @@ proc staticRole*(pack: Pack; loc: Locator): string =
 
 # --- entry point -------------------------------------------------------------------
 
-proc lintScenario*(sc: Scenario; pack: Pack): Diagnostics =
+proc lintStrictCoreSteps(l: var Linter; steps: seq[Step]) =
+  for s in steps:
+    for ep in s.extraPositions:
+      l.err(ep.line, ep.col, "strict-core", "extension key '" & ep.key &
+        "' on step is not part of the core scenario format (--strict-core)")
+    if s.kind == stBeat:
+      l.lintStrictCoreSteps(s.steps)
+    for _, alt in s.alternatives:
+      l.lintStrictCoreSteps(alt)
+
+proc lintStrictCore(l: var Linter) =
+  for ep in l.sc.extraPositions:
+    l.err(ep.line, ep.col, "strict-core", "extension key '" & ep.key &
+      "' is not part of the core scenario format (--strict-core)")
+  l.lintStrictCoreSteps(l.sc.steps)
+
+proc lintScenario*(sc: Scenario; pack: Pack; strictCore = false): Diagnostics =
   var l = Linter(pack: pack, sc: sc, file: sc.file)
   if pack != nil:
     if sc.pack != "" and pack.name != "" and sc.pack != pack.name:
@@ -553,4 +569,6 @@ proc lintScenario*(sc: Scenario; pack: Pack): Diagnostics =
     l.lintSequence()
   l.lintClients()
   l.lintAnchors()
+  if strictCore:
+    l.lintStrictCore()
   l.diags

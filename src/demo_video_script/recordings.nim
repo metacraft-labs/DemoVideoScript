@@ -39,9 +39,22 @@ const DefaultRetention* = RetentionPolicy(runs: 5, failureDays: 7)
 
 proc runsRoot*(buildDir: string): string = buildDir / "scenario-runs"
 
+proc scenarioStem*(path: string): string =
+  ## The file stem of a scenario filename, stripping `.uxs.yaml` / `.uxs.yml`
+  ## as well as `.yaml` / `.yml` / `.json`.
+  result = path.extractFilename
+  for ext in [".uxs.yaml", ".uxs.yml", ".yaml", ".yml", ".json"]:
+    if result.endsWith(ext) and result.len > ext.len:
+      return result[0 ..< result.len - ext.len]
+
 proc safeName*(s: string): string =
   ## A scenario or backend name as one path component.
-  for c in s:
+  var stem = s
+  for ext in [".uxs.yaml", ".uxs.yml"]:
+    if stem.endsWith(ext) and stem.len > ext.len:
+      stem = stem[0 ..< stem.len - ext.len]
+      break
+  for c in stem:
     result.add(if c in {'a'..'z', 'A'..'Z', '0'..'9', '-', '_', '.'}: c else: '-')
   if result.len == 0 or result == "." or result == "..": result = "-"
 

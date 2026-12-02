@@ -1,36 +1,53 @@
-# DemoVideoScript
+# UXS (DemoVideoScript)
 
-Project-neutral scenario format and runner: one script drives UI tests, documentation captures and demo videos on terminal, GUI and browser backends.
+Project-neutral **UX Scenario** (`.uxs.yaml` / `.yaml`) format and runner: one script drives UI tests and documentation captures on terminal, GUI and browser backends, with an open extension seam for external tools.
 
-> **Status:** the format, its JSON Schemas, the parser and the linter are implemented;
-> the runner and the backends are in progress.
+> **Status:** the format, its JSON Schemas, the parser, linter, and runner are implemented;
+> both `uxs` and `dvs` CLI entry points are provided.
 
 A _scenario_ describes what a user does to an application and what they then see:
 a declared **stage** that sets up initial conditions, followed by **steps** that are only
 user input (keys, chords, typing, pointer gestures), observations of page objects, and
 waits on named conditions. The same scenario file runs unchanged against a terminal, a
 native window, a web or Electron application, or a WebDriver target, and serves as a UI
-test, a test-run recording, a documentation capture, and the raw material of a narrated
-video.
+test, a test-run recording, a documentation capture, or the base input to downstream
+presentation tooling via open extension properties (`additionalProperties`).
 
 This repository holds the format's JSON Schemas, the parser and linter, the single
 runner that interprets scenarios, and a small conformance application with its scenario
 corpus. Backends live in their own repositories:
 
-- [DemoVideoScript-TermAssert](https://github.com/metacraft-labs/DemoVideoScript-TermAssert) — terminal applications
-- [DemoVideoScript-GuiAssert](https://github.com/metacraft-labs/DemoVideoScript-GuiAssert) — native windows
-- [DemoVideoScript-Playwright](https://github.com/metacraft-labs/DemoVideoScript-Playwright) — web and Electron applications
-- [DemoVideoScript-WebDriverIO](https://github.com/metacraft-labs/DemoVideoScript-WebDriverIO) — WebDriver targets such as VS Code extensions
-
-Videos are produced with [DemoVideoStudio](https://github.com/metacraft-labs/DemoVideoStudio).
+- [DemoVideoScript-TermAssert](https://github.com/metacraft-labs/DemoVideoScript-TermAssert) (`UXS-TermAssert`) — terminal applications
+- [DemoVideoScript-GuiAssert](https://github.com/metacraft-labs/DemoVideoScript-GuiAssert) (`UXS-GuiAssert`) — native windows
+- [DemoVideoScript-Playwright](https://github.com/metacraft-labs/DemoVideoScript-Playwright) (`UXS-Playwright`) — web and Electron applications
+- [DemoVideoScript-WebDriverIO](https://github.com/metacraft-labs/DemoVideoScript-WebDriverIO) (`UXS-WebDriverIO`) — WebDriver targets
 
 ## Using it
 
 ```sh
-dvs lint scenarios/*.yaml --pack my-app.pack.yaml
-dvs parse scenarios/archive.yaml        # the normalised form, as JSON
-dvs schema scenario > scenario.schema.json
+uxs lint scenarios/*.uxs.yaml --pack my-app.pack.yaml
+uxs lint --strict-core scenarios/*.uxs.yaml --pack my-app.pack.yaml
+uxs parse scenarios/archive.uxs.yaml        # the normalised form, as JSON
+uxs schema scenario > scenario.schema.json
 ```
+
+`dvs` and `uxs` are aliases for the same CLI, and both `.uxs.yaml` and `.yaml` scenario
+filenames are accepted everywhere.
+
+## Extension properties
+
+The core `scenario.schema.json` enforces every core testing rule (one valid action per
+step, no stage calls in `steps`, valid locators/matchers/core annotations) while setting
+`"additionalProperties": true` on the scenario root, `beat` blocks, and individual steps.
+Any non-core extension properties (for example, presentation metadata or custom `x-*`
+keys) pass `uxs lint` cleanly and are preserved verbatim in:
+
+- the parsed AST (`Scenario.extras`, `Step.extras`),
+- `uxs parse` normalised JSON output (round-trip safe), and
+- the runner's `manifest.json` (`scenario.extras`, `beats.<name>.extras`, `steps[].extras`).
+
+Pure testing repositories that want to reject all non-core keys can pass `--strict-core`
+to `uxs lint`.
 
 The format is described in [docs/users/format-reference.md](docs/users/format-reference.md).
 The conformance application's pack and its scenarios, in [`conformance/`](conformance/),

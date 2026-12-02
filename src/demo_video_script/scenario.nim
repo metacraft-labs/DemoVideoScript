@@ -13,6 +13,8 @@ import ./model, ./yaml
 
 const
   ImplementedVersion* = 1
+  ScenarioCoreKeys* = ["scenario", "name", "pack", "summary", "requires", "stage", "clients",
+                       "steps"]
   ActionKeys* = ["key", "chord", "type", "press", "release", "move", "hover", "click",
                  "drag", "wheel", "expect", "wait", "flow", "beat", "capture", "ext",
                  "open-client", "reload", "duplicate", "close-client", "act"]
@@ -472,20 +474,22 @@ proc parseStep*(c: var Ctx; n: YNode): Step =
     c.report(n, "L1", "a step must be a mapping with one action, found " & n.kindName)
     return nil
   var actions: seq[YNode]
-  var unknown = false
-  for k, _ in n.pairs:
+  var invalid = false
+  var extras: JsonNode = nil
+  var extraPos: seq[tuple[key: string, line, col: int]]
+  for k, v in n.pairs:
     if k.s in ActionKeys: actions.add k
     elif k.s in AnnotationKeys or k.s in ["settle", "steps", "with", "as"]: discard
     elif k.s == "use" or k.s == "stage":
       c.report(k, "L1", "a stage procedure cannot be called from steps; after the stage, " &
         "steps are only input, observations and waits (§4.7)")
-      unknown = true
+      invalid = true
     else:
-      c.report(k, "L1", "unknown step key '" & k.s & "' (actions: " & ActionKeys.join(", ") &
-        "; annotations: " & AnnotationKeys.join(", ") & ")")
-      unknown = true
+      if extras == nil: extras = newJObject()
+      extras[k.s] = v.toJson
+      extraPos.add (k.s, k.line, k.col)
   if actions.len == 0:
-    if not unknown:
+    if not invalid:
       c.report(n, "L1", "a step needs exactly one action (" & ActionKeys.join(", ") & ")")
     return nil
   if actions.len > 1:
@@ -495,8 +499,10 @@ proc parseStep*(c: var Ctx; n: YNode): Step =
   let ak = actions[0]
   let kind = parseEnum[StepKind](ak.s)
   let s = newStep(kind, n)
+  s.extras = extras
+  s.extraPositions = extraPos
   let v = n.get(ak.s)
-  var ok = not unknown
+  var ok = not invalid
   # keys allowed besides annotations
   if n.get("settle") != nil:
     if kind notin SettleKinds:
@@ -813,9 +819,6 @@ proc parseScenarioNode*(root: YNode; file: string): (Scenario, Diagnostics) =
     return (sc, c.diags)
   else:
     sc.version = ImplementedVersion
-  discard c.checkKeys(root, ["scenario", "name", "pack", "summary", "requires", "stage", "clients",
-                            "steps"],
-    "a scenario")
   let nm = root.get("name")
   if nm == nil: c.structural(root, "missing 'name'")
   elif c.expectString(nm, "name"):
@@ -823,6 +826,7 @@ proc parseScenarioNode*(root: YNode; file: string): (Scenario, Diagnostics) =
     else: c.structural(nm, "scenario name '" & nm.s & "' must be lower-case words separated by '-' and '/'")
   for k, v in root.pairs:
     case k.s
+    of "scenario", "name": discard
     of "pack": sc.pack = c.parseName(v, "pack")
     of "summary":
       if c.expectString(v, "summary"): sc.summary = v.s
@@ -870,7 +874,10 @@ proc parseScenarioNode*(root: YNode; file: string): (Scenario, Diagnostics) =
             else: c.structural(iso, "isolation is separate or shared")
           sc.clients.add decl
     of "steps": sc.steps = c.parseSteps(v, "steps")
-    else: discard
+    else:
+      if sc.extras == nil: sc.extras = newJObject()
+      sc.extras[k.s] = v.toJson
+      sc.extraPositions.add (k.s, k.line, k.col)
   if root.get("steps") == nil: c.structural(root, "missing 'steps'")
   (sc, c.diags)
 

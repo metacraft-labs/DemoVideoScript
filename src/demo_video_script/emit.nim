@@ -158,6 +158,10 @@ proc emitStep*(s: Step): JsonNode =
     var o = newJObject()
     for k, v in s.alternatives: o[k] = emitSteps(v)
     result["alternatives"] = o
+  if s.extras != nil and s.extras.kind == JObject:
+    for k, v in s.extras:
+      if not result.hasKey(k):
+        result[k] = v.copy()
 
 proc emitSteps*(steps: seq[Step]): JsonNode =
   result = newJArray()
@@ -180,3 +184,7 @@ proc emitScenario*(sc: Scenario): JsonNode =
     for c in sc.clients: o[c.name] = %*{"open": c.open, "isolation": $c.isolation}
     result["clients"] = o
   result["steps"] = emitSteps(sc.steps)
+  if sc.extras != nil and sc.extras.kind == JObject:
+    for k, v in sc.extras:
+      if not result.hasKey(k):
+        result[k] = v.copy()
