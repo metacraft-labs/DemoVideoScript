@@ -53,7 +53,7 @@ const Capabilities = ["input.key", "input.chord", "input.text", "input.pointer.m
                       "record.still", "record.cast", "record.mask",
                       "client.multi", "client.reload", "client.duplicate",
                       "client.isolation.separate", "client.isolation.shared",
-                      "act", "observe.children"]
+                      "act", "observe.children", "observe.children.by-locator"]
 
 proc nowMs(st: RefappState): int64 = (getMonoTime() - st.t0).inMilliseconds
 
@@ -573,14 +573,9 @@ proc newRefappBackend*(defect: PlantedDefect = dfNone; without: seq[string] = @[
       st.redrawPending = false
       raise backendError(beNotFound, "instance " & instance & " is gone (the window redrew)")
     st.readIn(instance, properties)
-  result.children = proc (instance, role: string; properties: seq[string];
-                          limit: int): ChildrenRead =
-    # one call: every child located by its ordinal and read, as the runner
-    # would one call at a time, so the answer is what those calls would give
-    if st.slowReadMs > 0: sleep(st.slowReadMs)   # one reading of the surface
-    if st.churning and st.redrawPending:
-      st.redrawPending = false
-      raise backendError(beNotFound, "instance " & instance & " is gone (the window redrew)")
+  proc childrenOf(instance, role: string; properties: seq[string]; limit: int): ChildrenRead =
+    # every child located by its ordinal and read, as the runner would one
+    # call at a time, so the answer is what those calls would give
     var k = 1
     while true:
       let lr = st.locateIn(%*{"parent": instance,
@@ -592,6 +587,20 @@ proc newRefappBackend*(defect: PlantedDefect = dfNone; without: seq[string] = @[
       result.children.add ChildRead(instance: lr.instance,
         values: (if properties.len == 0: newJObject() else: st.readIn(lr.instance, properties)))
       inc k
+  result.children = proc (instance, role: string; properties: seq[string];
+                          limit: int): ChildrenRead =
+    if st.slowReadMs > 0: sleep(st.slowReadMs)   # one reading of the surface
+    if st.churning and st.redrawPending:
+      st.redrawPending = false
+      raise backendError(beNotFound, "instance " & instance & " is gone (the window redrew)")
+    childrenOf(instance, role, properties, limit)
+  result.childrenAt = proc (locator: JsonNode; role: string; properties: seq[string];
+                            limit: int): ChildrenAtRead =
+    # the parent resolved and its children read, from the same one reading
+    if st.slowReadMs > 0: sleep(st.slowReadMs)
+    result.parent = st.locateIn(locator)
+    if result.parent.outcome == loOne:
+      result.read = childrenOf(result.parent.instance, role, properties, limit)
   result.delivered = proc (): JsonNode =
     if st.delivered.len == 0: nil else: %*{"pointer": st.delivered}
   result.send = proc (action: JsonNode) =

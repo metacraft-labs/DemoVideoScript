@@ -112,10 +112,17 @@ suite "the runner on the reference backend":
         if c["call"].getStr == "locate" and c["locator"].hasKey("parent"): inc result
     proc childrenCalls(cs: seq[JsonNode]): int =
       for c in cs:
-        if c["call"].getStr == "children": inc result
-    let (batched, bc) = calls("")
-    let (single, sc) = calls(" --without=observe.children")
-    for r in [batched, single]:
+        if c["call"].getStr == "children" and c.hasKey("instance"): inc result
+    proc childrenAtCalls(cs: seq[JsonNode]): int =
+      for c in cs:
+        if c["call"].getStr == "children" and c.hasKey("locator"): inc result
+    proc topLocates(cs: seq[JsonNode]): int =
+      for c in cs:
+        if c["call"].getStr == "locate" and not c["locator"].hasKey("parent"): inc result
+    let (atOnce, ac) = calls("")
+    let (batched, bc) = calls(" --without=observe.children.by-locator")
+    let (single, sc) = calls(" --without=observe.children,observe.children.by-locator")
+    for r in [atOnce, batched, single]:
       checkpoint $r
       check r["outcome"].getStr == "failed"
       check r["steps"][0]["status"].getStr == "passed"
@@ -124,16 +131,26 @@ suite "the runner on the reference backend":
     # read lazily, they cost seven locates: at-most(3) locates a fourth note
     # to know there is none, and shows-only(home) every note up to Recipes,
     # the one not tagged home
+    # with the parent named by its locator, each observation is ONE reading:
+    # one children call that resolves the note list and reads its notes, no
+    # locate of the list and no locate of a note
+    check childrenAtCalls(ac) == 2
+    check childrenCalls(ac) == 0
+    check childLocates(ac) == 0
+    check topLocates(bc) - topLocates(ac) == 2
     check childrenCalls(bc) == 2
+    check childrenAtCalls(bc) == 0
     check childLocates(bc) == 0
     check childrenCalls(sc) == 0
     check childLocates(sc) == 7
     # what the failing observation records is every child that came back,
     # the same either way
+    let kidsA = atOnce["steps"][1]["observed"]["assert:shows-only(home)"]["children"]["note"]
     let kidsB = batched["steps"][1]["observed"]["assert:shows-only(home)"]["children"]["note"]
     let kidsS = single["steps"][1]["observed"]["assert:shows-only(home)"]["children"]["note"]
     check kidsB.len == 3
     check kidsB == kidsS
+    check kidsA == kidsB
     check kidsB[2]["tags"] == %["food"]
 
   test "wheel until: a notch at a time, stopping at the first that shows the row":

@@ -208,7 +208,8 @@
               "client.isolation.separate",
               "client.isolation.shared",
               "act",
-              "observe.children"
+              "observe.children",
+              "observe.children.by-locator"
             ]
           }
         },
@@ -324,6 +325,25 @@
         },
         "truncated": {
           "type": "boolean"
+        },
+        "outcome": {
+          "enum": [
+            "one",
+            "none",
+            "ambiguous"
+          ]
+        },
+        "instance": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -653,7 +673,6 @@
           "required": [
             "id",
             "call",
-            "instance",
             "role",
             "properties"
           ],
@@ -667,6 +686,9 @@
             },
             "instance": {
               "type": "string"
+            },
+            "locator": {
+              "$ref": "#/$defs/locator"
             },
             "role": {
               "type": "string"
@@ -682,7 +704,19 @@
               "minimum": 1,
               "$comment": "at most this many; absent: all"
             }
-          }
+          },
+          "oneOf": [
+            {
+              "required": [
+                "instance"
+              ]
+            },
+            {
+              "required": [
+                "locator"
+              ]
+            }
+          ]
         },
         {
           "type": "object",

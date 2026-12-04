@@ -355,10 +355,55 @@ proc childSource(r: var Run; instance: string; need: Table[string, seq[string]];
 
 proc tolerance(r: Run): float = (if r.hello.units == "cell": 0.0 else: 2.0)
 
+proc oneReadingPlan(r: var Run; o: Observation; loc: JsonNode):
+    tuple[ok: bool; role: string; props: seq[string]] =
+  ## Whether the observation can be decided from ONE reading of the surface:
+  ## a backend that declares `observe.children.by-locator`, an observation
+  ## that is one named assertion over the children of a single role and needs
+  ## nothing of the target itself. Then `children` with the target's locator
+  ## resolves the target and reads those children together, instead of a
+  ## `locate` and a `children` call (two readings), or a locate and a read
+  ## per child.
+  if r.b.childrenAt == nil or "observe.children.by-locator" notin r.capSet: return
+  if o.absent == 1 or o.present == 0 or o.properties.len > 0 or o.hasGeometry or
+     o.asserts.len != 1: return
+  let segs = loc{"segments"}
+  if segs == nil or segs.kind != JArray or segs.len == 0: return
+  let role = segs[^1]{"role"}.getStr
+  let inv = o.asserts[0]
+  if role == "" or not r.pack.roles.hasKey(role) or
+     not r.pack.roles[role].assertions.hasKey(inv.name): return
+  let decl = r.pack.roles[role].assertions[inv.name]
+  var selfNeed: seq[string]
+  var childNeed: Table[string, seq[string]]
+  var params: Table[string, string]
+  for k, prm in decl.sig.params: params[prm] = inv.args[k].text
+  propertiesUsed(decl.pred, selfNeed, childNeed, params)
+  if selfNeed.len > 0 or childNeed.len != 1: return
+  for childRole, props in childNeed: result = (true, childRole, props)
+
 proc checkObservationOnce(r: var Run; o: Observation; observed: var JsonNode): string =
   ## "" when the observation holds, otherwise why not.
   observed = newJObject()
-  let lr = r.b.locate(locatorJson(o.target.at))
+  let loc = locatorJson(o.target.at)
+  let plan = r.oneReadingPlan(o, loc)
+  var pre: ChildrenAtRead
+  if plan.ok:
+    pre = r.b.childrenAt(loc, plan.role, plan.props, MaxChildren + 1)
+    if pre.parent.outcome == loOne:
+      if pre.read.truncated or pre.read.children.len > MaxChildren:
+        fail("more than " & $MaxChildren & " children of role " & plan.role)
+      for k in pre.read.children:
+        for p in plan.props:
+          if not k.values.hasKey(p): fail("the backend did not read '" & p & "' of a " & plan.role)
+      if r.opts.probeReads:
+        let again = r.b.childrenAt(loc, plan.role, plan.props, MaxChildren + 1)
+        var a, b: seq[JsonNode]
+        for k in pre.read.children: a.add k.values
+        for k in again.read.children: b.add k.values
+        if a != b:
+          fail("reading the " & plan.role & " children changed what was read: a read has a side effect")
+  let lr = (if plan.ok: pre.parent else: r.b.locate(loc))
   observed["outcome"] = %($lr.outcome)
   if o.absent == 1:
     return (if lr.outcome == loNone: "" else: "'" & $o.target.at & "' is present (expected absent)")
@@ -407,7 +452,16 @@ proc checkObservationOnce(r: var Run; o: Observation; observed: var JsonNode): s
     propertiesUsed(decl.pred, selfNeed, childNeed, params)
     let selfVals = (if selfNeed.len > 0: r.readProps(lr.instance, selfNeed) else: newJObject())
     let batched = newTable[string, seq[JsonNode]]()
-    let kids = r.childSource(lr.instance, childNeed, batched)
+    let kids =
+      if plan.ok:
+        # the children came with the target, from the same reading
+        var vals: seq[JsonNode]
+        for k in pre.read.children: vals.add (if plan.props.len == 0: newJObject() else: k.values)
+        batched[plan.role] = vals
+        var cv: ChildValues
+        cv[plan.role] = vals
+        sourceOf(cv)
+      else: r.childSource(lr.instance, childNeed, batched)
     let holds = evalAssertion(decl, inv.args, selfVals, kids)
     # the children the assertion read to decide, not every child; or, when
     # they came in one call, every child that came back

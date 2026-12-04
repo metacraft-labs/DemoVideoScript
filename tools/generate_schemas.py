@@ -47,7 +47,7 @@ CAPABILITIES = [
 ]
 # capabilities a backend declares that no scenario requires: they change how the
 # runner reaches the backend, not what a scenario can do
-BACKEND_ONLY_CAPABILITIES = ["observe.children"]
+BACKEND_ONLY_CAPABILITIES = ["observe.children", "observe.children.by-locator"]
 AFFORDANCES = ["click", "double-click", "context-click", "drag-source", "drop-target",
                "wheel", "text-entry", "focusable"]
 PACE_PRESETS = ["texting", "quick", "thoughtful", "careful"]
@@ -375,12 +375,17 @@ def protocol_schema():
         req("read", {"instance": {"type": "string"},
                      "properties": {"type": "array", "items": {"type": "string"}}},
             ["instance", "properties"]),
-        req("children", {"instance": {"type": "string"},
-                         "role": {"type": "string"},
-                         "properties": {"type": "array", "items": {"type": "string"}},
-                         "limit": {"type": "integer", "minimum": 1,
-                                   "$comment": "at most this many; absent: all"}},
-            ["instance", "role", "properties"]),
+        # the parent as an instance (observe.children) or as a locator the
+        # backend resolves from the same reading (observe.children.by-locator);
+        # exactly one of the two
+        {**req("children", {"instance": {"type": "string"},
+                            "locator": {"$ref": "#/$defs/locator"},
+                            "role": {"type": "string"},
+                            "properties": {"type": "array", "items": {"type": "string"}},
+                            "limit": {"type": "integer", "minimum": 1,
+                                      "$comment": "at most this many; absent: all"}},
+               ["role", "properties"]),
+         "oneOf": [{"required": ["instance"]}, {"required": ["locator"]}]},
         req("send", {"action": {"type": "object",
                                 "$comment": "a normalised input step (scenario.schema.json) with 'targets' "
                                             "(instance ids for target/from/to/via) and, in realistic runs, "
@@ -456,7 +461,12 @@ def protocol_schema():
                             "additionalProperties": False,
                             "properties": {"instance": {"type": "string"},
                                            "values": {"type": "object"}}}},
-                        "truncated": {"type": "boolean"}}, ["children", "truncated"]),
+                        "truncated": {"type": "boolean"},
+                        # with a locator: the parent resolved as `locate` answers
+                        "outcome": {"enum": ["one", "none", "ambiguous"]},
+                        "instance": {"type": "string"}, "role": {"type": "string"},
+                        "candidates": {"type": "array", "items": {"type": "string"}}},
+                       ["children", "truncated"]),
         "await": ok({"met": {"type": "boolean"}, "progress": {"type": "boolean"},
                      "reason": {"type": "string"}}, ["met"]),
         "resolve-chord": ok({"chord": {"type": ["string", "null"]}}, ["chord"]),

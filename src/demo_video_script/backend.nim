@@ -79,6 +79,13 @@ type
     truncated*: bool
       ## there were more than the limit
 
+  ChildrenAtRead* = object
+    ## What `children` with a locator answers: the target resolved as `locate`
+    ## would, and, when that is one instance, its children of the role asked
+    ## for, from the same reading.
+    parent*: LocateResult
+    read*: ChildrenRead
+
   AwaitOutcome* = object
     ## What `awaitProgress` answers.
     met*: bool
@@ -108,6 +115,13 @@ type
       ## and reading each would give, in one call. At most `limit` (0: all),
       ## `truncated` when there were more. Used only when the backend
       ## declares `observe.children`; nil for one that does not.
+    childrenAt*: proc (locator: JsonNode; role: string; properties: seq[string];
+                       limit: int): ChildrenAtRead {.closure.}
+      ## `children` with the parent named by a locator: the parent resolved as
+      ## `locate` would and its children read, from ONE reading of the surface,
+      ## so a predicate over a node's children costs one reading per check.
+      ## Used only when the backend declares `observe.children.by-locator`;
+      ## nil for one that does not.
     send*: proc (action: JsonNode) {.closure.}
       ## A normalised input step with its targets resolved to instance ids
       ## ("target", "from", "to", "via") and, in realistic runs, "timing".

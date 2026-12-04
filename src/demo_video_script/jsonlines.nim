@@ -172,6 +172,17 @@ proc spawnJsonLinesBackend*(command: string; args: seq[string] = @[]; workDir = 
                                     values: (if k{"values"} == nil: newJObject() else: k["values"]))
     result.truncated = j{"truncated"}.getBool
   var lastDelivered: JsonNode = nil
+  # used only when the backend's hello declares observe.children.by-locator
+  result.childrenAt = proc (locator: JsonNode; role: string; properties: seq[string];
+                            limit: int): ChildrenAtRead =
+    var req = %*{"locator": locator, "role": role, "properties": properties}
+    if limit > 0: req["limit"] = %limit
+    let j = c.call("children", req)
+    result.parent = locateFromJson(j)
+    for k in j{"children"}.getElems:
+      result.read.children.add ChildRead(instance: k{"instance"}.getStr,
+                                         values: (if k{"values"} == nil: newJObject() else: k["values"]))
+    result.read.truncated = j{"truncated"}.getBool
   result.send = proc (action: JsonNode) =
     lastDelivered = nil
     let j = c.call("send", %*{"action": action}, callLimitMs(StepCallFloorMs, defaultCallTimeoutMs()))
@@ -249,17 +260,30 @@ proc dispatch*(b: Backend; req: JsonNode): JsonNode =
       for p in req{"properties"}.getElems: props.add p.getStr
       res["values"] = b.read(req{"instance"}.getStr, props)
     of "children":
-      if b.children == nil:
-        raise backendError(beUnsupported, "this backend reads no children in one call " &
-          "(it does not declare observe.children)")
-      var props: seq[string]
-      for p in req{"properties"}.getElems: props.add p.getStr
-      let cr = b.children(req{"instance"}.getStr, req{"role"}.getStr, props,
-                          req{"limit"}.getInt(0))
-      var kids = newJArray()
-      for k in cr.children: kids.add %*{"instance": k.instance, "values": k.values}
-      res["children"] = kids
-      res["truncated"] = %cr.truncated
+      if req.hasKey("locator"):
+        if b.childrenAt == nil:
+          raise backendError(beUnsupported, "this backend resolves no parent and reads its " &
+            "children in one call (it does not declare observe.children.by-locator)")
+        var lprops: seq[string]
+        for p in req{"properties"}.getElems: lprops.add p.getStr
+        let ca = b.childrenAt(req["locator"], req{"role"}.getStr, lprops, req{"limit"}.getInt(0))
+        res = ca.parent.toJson
+        var lkids = newJArray()
+        for k in ca.read.children: lkids.add %*{"instance": k.instance, "values": k.values}
+        res["children"] = lkids
+        res["truncated"] = %ca.read.truncated
+      else:
+        if b.children == nil:
+          raise backendError(beUnsupported, "this backend reads no children in one call " &
+            "(it does not declare observe.children)")
+        var props: seq[string]
+        for p in req{"properties"}.getElems: props.add p.getStr
+        let cr = b.children(req{"instance"}.getStr, req{"role"}.getStr, props,
+                            req{"limit"}.getInt(0))
+        var kids = newJArray()
+        for k in cr.children: kids.add %*{"instance": k.instance, "values": k.values}
+        res["children"] = kids
+        res["truncated"] = %cr.truncated
     of "send":
       b.send(req{"action"})
       if b.delivered != nil:
